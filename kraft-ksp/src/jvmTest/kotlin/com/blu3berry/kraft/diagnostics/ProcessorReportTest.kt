@@ -362,4 +362,31 @@ class ProcessorReportTest {
             """{"source":"app.Money","target":"kotlin.Long","function":"app.toCents","origin":"same-module"}"""
         )
     }
+
+    @Test
+    fun `report keeps discovered converters when the side configuration is invalid`() {
+        val result = TestKspRunner.compile(
+            source(
+                """
+                package app
+
+                import com.blu3berry.kraft.config.KraftConverter
+
+                data class Money(val cents: Long)
+
+                @KraftConverter fun Money.toCents(): Long = cents
+                """
+            ),
+            kspOptions = REPORT_ON + mapOf(
+                "kraft.side.dto.name" to "Dto",
+                "kraft.side.dto.packagePattern" to "app.dto.**",
+                "kraft.side.dto.emitMode" to "INVALID",
+            )
+        )
+
+        assertThat(result.exitCode).isEqualTo(KotlinCompilation.ExitCode.COMPILATION_ERROR)
+        assertThat(compact(reportOf(result))).contains(
+            """{"source":"app.Money","target":"kotlin.Long","function":"app.toCents","origin":"same-module"}"""
+        )
+    }
 }

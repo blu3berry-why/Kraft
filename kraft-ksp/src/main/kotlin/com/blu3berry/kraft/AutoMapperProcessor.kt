@@ -75,7 +75,12 @@ class AutoMapperProcessor(
                 ?: "to\${target}"
         )
 
-        val sideRegistry = parseSideRegistryOrNull() ?: return deferred
+        val sideRegistry = parseSideRegistryOrNull() ?: run {
+            // The round stops here, but onError() still writes the report: keep the
+            // converters already discovered so it is not empty.
+            reportCollector?.addConverters(handWrittenConverters.entries) { null }
+            return deferred
+        }
 
         val generatorEnv = GeneratorEnvironment(
             logger = logger,

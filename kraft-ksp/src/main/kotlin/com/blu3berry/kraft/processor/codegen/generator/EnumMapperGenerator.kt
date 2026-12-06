@@ -83,6 +83,22 @@ class EnumMapperGenerator(
             "EnumMapper"
         )
 
+        // The @MapEnum-annotated declaration is included so editing the
+        // annotation arguments / fieldMappings invalidates this file even when
+        // neither enum source/target type was touched.
+        val sourceFiles = listOfNotNull(
+            fromDecl.containingFile,
+            toDecl.containingFile,
+            desc.declaration?.containingFile,
+        ).distinct()
+        // Nothing is written without a source file, so stop before the alias is
+        // recorded: the report must not list an alias no generated code defines.
+        // Side resolution is skipped too, so a bad side config is only reported
+        // for mappers that are actually generated. Not reachable from today's
+        // scanners (derived pairs need source-declared enums, and a @MapEnum
+        // declaration has a file), so this guards future descriptor sources.
+        if (sourceFiles.isEmpty()) return
+
         val fileBuilder = FileSpec.builder(pkg, fileName)
             .addFileComment(CodeGenUtils.generatedBanner())
             .addFunction(funSpec)
@@ -97,15 +113,6 @@ class EnumMapperGenerator(
 
         val fileSpec = fileBuilder.build()
 
-        // The @MapEnum-annotated declaration is included so editing the
-        // annotation arguments / fieldMappings invalidates this file even when
-        // neither enum source/target type was touched.
-        val sourceFiles = listOfNotNull(
-            fromDecl.containingFile,
-            toDecl.containingFile,
-            desc.declaration?.containingFile,
-        ).distinct()
-        if (sourceFiles.isEmpty()) return
         @Suppress("SpreadOperator")
         val deps = Dependencies(false, *sourceFiles.toTypedArray())
 
