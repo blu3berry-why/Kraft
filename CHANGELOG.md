@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/blu3berry-why/Kraft/compare/0.14.1...0.15.0) (2026-12-07)
+
+
+### Features
+
+* **diagnostics:** add kraft.report and list known converters in KRAFT-E005 ([#152](https://github.com/blu3berry-why/Kraft/issues/152)) ([a9bbfd9](https://github.com/blu3berry-why/Kraft/commit/a9bbfd92617d24a516d2eb8ba94d2d5ff53036b2))
+
 ## [0.14.1](https://github.com/blu3berry-why/Kraft/compare/0.14.0...0.14.1) (2026-11-25)
 
 
