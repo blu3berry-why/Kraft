@@ -8,6 +8,7 @@ import com.blu3berry.kraft.model.descriptor.ConstantDescriptor
 import com.blu3berry.kraft.model.descriptor.EnumMappingDescriptor
 import com.blu3berry.kraft.model.descriptor.MapperDescriptor
 import com.blu3berry.kraft.model.descriptor.MappingContext
+import com.blu3berry.kraft.model.descriptor.TargetPolicies
 import com.blu3berry.kraft.model.descriptor.MappingDirection
 import com.blu3berry.kraft.model.descriptor.MappingSource
 import com.blu3berry.kraft.model.descriptor.PropertyMappingStrategy
@@ -26,7 +27,8 @@ class ClassDescriptorBuilder(
     private val mapping: ClassMappingScanResult,
     private val configObjects: List<ConfigObjectScanResult>,
     private val enumMappings: List<EnumMappingDescriptor>,
-    private val globalConverters: GlobalConverterRegistry = GlobalConverterRegistry.EMPTY
+    private val globalConverters: GlobalConverterRegistry = GlobalConverterRegistry.EMPTY,
+    private val policies: TargetPolicies = TargetPolicies.DEFAULT
 ) {
 
     fun build(): MapperDescriptor? {
@@ -76,7 +78,8 @@ class ClassDescriptorBuilder(
             sourceTypeName = sourceTypeName,
             targetTypeName = targetTypeName,
             mappingDeclaration = mapping.annotatedClass,
-            constants = constants
+            constants = constants,
+            policies = policies
         )
 
         val resolver = PropertyResolver()

@@ -12,6 +12,7 @@ import com.blu3berry.kraft.model.descriptor.EnumMappingDescriptor
 import com.blu3berry.kraft.model.descriptor.MapperDescriptor
 import com.blu3berry.kraft.model.MapperId
 import com.blu3berry.kraft.model.descriptor.MappingContext
+import com.blu3berry.kraft.model.descriptor.TargetPolicies
 import com.blu3berry.kraft.model.descriptor.MappingSource
 import com.blu3berry.kraft.model.descriptor.NestedMappingDescriptor
 import com.blu3berry.kraft.model.PropertyInfo
@@ -24,7 +25,8 @@ class ConfigDescriptorBuilder(
     private val logger: KSPLogger,
     private val config: ConfigObjectScanResult,
     private val enumMappings: List<EnumMappingDescriptor>,
-    private val globalConverters: GlobalConverterRegistry = GlobalConverterRegistry.EMPTY
+    private val globalConverters: GlobalConverterRegistry = GlobalConverterRegistry.EMPTY,
+    private val policies: TargetPolicies = TargetPolicies.DEFAULT
 ) {
 
     fun build(): MapperDescriptor? {
@@ -107,7 +109,8 @@ class ConfigDescriptorBuilder(
             sourceTypeName = fromDecl.qualifiedName?.asString() ?: fromDecl.simpleName.asString(),
             targetTypeName = toDecl.qualifiedName?.asString() ?: toDecl.simpleName.asString(),
             mappingDeclaration = config.configObject,
-            constants = constants
+            constants = constants,
+            policies = policies
         )
     }
 

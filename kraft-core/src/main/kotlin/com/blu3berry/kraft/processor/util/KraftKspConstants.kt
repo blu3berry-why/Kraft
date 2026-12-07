@@ -69,6 +69,8 @@ object KraftKspConstants {
     const val OPTION_FUNCTION_NAME_FORMAT = "kraft.functionNameFormat"
     const val OPTION_MODULE_ID            = "kraft.moduleId"
     const val OPTION_REPORT               = "kraft.report"
+    const val OPTION_UNMAPPED_TARGETS     = "kraft.unmappedTargets"
+    const val OPTION_NULL_COLLECTIONS     = "kraft.nullCollections"
 
     // Side-alias config (per-side keys: kraft.side.<slot>.<field>)
     const val OPTION_SIDE_PREFIX           = "kraft.side."
