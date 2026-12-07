@@ -54,8 +54,14 @@ class ContainerRule : MappingRule {
     override fun tryResolve(target: PropertyInfo, ctx: MappingContext): PropertyMappingStrategy? =
         (evaluate(target, ctx) as? RuleOutcome.Resolved)?.strategy
 
-    /** [RuleOutcome.Reported] once a lossy conversion (KRAFT-E063) is reported, so no KRAFT-E005 follows. */
-    override fun evaluate(target: PropertyInfo, ctx: MappingContext): RuleOutcome {
+    /**
+     * [RuleOutcome.Reported] once a lossy conversion (KRAFT-E063) is reported, so no KRAFT-E005 follows,
+     * and under `nullCollections = ERROR` once a forbidden empty fallback (KRAFT-E073) is reported.
+     */
+    override fun evaluate(target: PropertyInfo, ctx: MappingContext): RuleOutcome =
+        NullCollectionPolicyCheck.apply(target, ctx, resolveShape(target, ctx))
+
+    private fun resolveShape(target: PropertyInfo, ctx: MappingContext): RuleOutcome {
         ctx.classNestedOverrides[target.name]?.let { mapNested ->
             val sourceProp = ctx.sourceProps[mapNested.sourceNameFor(target)] ?: return RuleOutcome.Pass
             return when {

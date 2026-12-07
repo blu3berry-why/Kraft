@@ -106,3 +106,15 @@ fun ContainerShape.converterDescriptors(): List<ConverterDescriptor> = when (thi
     is ContainerShape.Linear -> element.converterDescriptors()
     is ContainerShape.Keyed -> key.converterDescriptors() + value.converterDescriptors()
 }
+
+/**
+ * True when the generated code for this shape replaces a null source container with an empty
+ * one at some level: a [ContainerShape.Linear] or [ContainerShape.Keyed] node whose source is
+ * nullable and whose target is not. Nullable elements into non-null elements are dropped
+ * (`mapNotNull`), which is not an empty fallback.
+ */
+fun ContainerShape.fallsBackToEmpty(): Boolean = when (this) {
+    is ContainerShape.Leaf -> false
+    is ContainerShape.Linear -> (sourceNullable && !targetNullable) || element.fallsBackToEmpty()
+    is ContainerShape.Keyed -> (sourceNullable && !targetNullable) || value.fallsBackToEmpty()
+}

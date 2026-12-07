@@ -4,8 +4,8 @@ package com.blu3berry.kraft.processor.report
  * The `kraft.report` file's content: what the processor discovered in one compilation.
  * Rendered by [render] as deterministic JSON. See `docs/user-guide/processor-report.md`.
  *
- * New sections are added as new top-level keys (for example the per-mapper coverage report of
- * roadmap #34) without changing the existing ones. [SCHEMA_VERSION] only goes up when an
+ * New sections are added as new top-level keys (such as `policies` and the per-mapper
+ * coverage in `mappers`, roadmap #34) without changing the existing ones. [SCHEMA_VERSION] only goes up when an
  * existing key changes meaning or shape.
  */
 data class KraftReport(
@@ -14,6 +14,8 @@ data class KraftReport(
     val enumPairs: List<ReportEnumPair>,
     val sides: List<ReportSide>,
     val sideAliases: List<ReportAlias>,
+    val policies: ReportPolicies? = null,
+    val mappers: List<ReportMapper> = emptyList(),
 ) {
     /** Renders the report as two-space-indented JSON with a trailing newline. */
     fun render(): String = JsonWriter.render(
@@ -24,6 +26,8 @@ data class KraftReport(
             "enumPairs" to enumPairs.map { it.toJson() },
             "sides" to sides.map { it.toJson() },
             "sideAliases" to sideAliases.map { it.toJson() },
+            "policies" to policies?.toJson(),
+            "mappers" to mappers.map { it.toJson() },
         )
     )
 
@@ -99,4 +103,52 @@ data class ReportAlias(
         "side" to side,
         "mapper" to mapper,
     )
+}
+
+/** The target policies in effect: `kraft.unmappedTargets` and `kraft.nullCollections`, defaults included. */
+data class ReportPolicies(
+    val unmappedTargets: String,
+    val nullCollections: String,
+) {
+    internal fun toJson(): Map<String, Any?> = JsonWriter.obj(
+        "unmappedTargets" to unmappedTargets,
+        "nullCollections" to nullCollections,
+    )
+}
+
+/**
+ * One generated class mapper and where each of its target properties got its value.
+ * [declaredBy] is the `@MapConfig` object or the `@MapFrom` / `@MapTo` class, null for a nested
+ * mapper Kraft generated implicitly.
+ */
+data class ReportMapper(
+    val source: String,
+    val target: String,
+    val declaredBy: String?,
+    val properties: List<ReportProperty>,
+) {
+    internal fun toJson(): Map<String, Any?> = JsonWriter.obj(
+        "source" to source,
+        "target" to target,
+        "declaredBy" to declaredBy,
+        "properties" to properties.map { it.toJson() },
+    )
+}
+
+/**
+ * One target property: [from] is how it gets its value, [source] the source property it
+ * reads (when it reads one), [function] the converter function or `@MapConstant` member called.
+ */
+data class ReportProperty(
+    val target: String,
+    val from: String,
+    val source: String? = null,
+    val function: String? = null,
+) {
+    internal fun toJson(): Map<String, Any?> = buildMap {
+        put("target", target)
+        put("from", from)
+        if (source != null) put("source", source)
+        if (function != null) put("function", function)
+    }
 }

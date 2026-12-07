@@ -34,7 +34,7 @@ fun List<RowDto>?.toRows(): List<Row> = this.orEmpty().filter { it.visible }.map
 - The code must match exactly, including case: `@Suppress("kraft-w001")` does not suppress anything.
 - A suppression only covers the code it names. `@Suppress("KRAFT-W002")` does not silence `KRAFT-W001`.
 - The annotation goes on the declaration itself. A `@Suppress` on the enclosing class or file is not read.
-  The one exception is [`KRAFT-W009`](#kraft-w009), which is also read from the mapping declaration (the `@MapConfig` object, or the `@MapFrom` / `@MapTo` class), so one annotation covers every property of that mapper.
+  The exceptions are [`KRAFT-W009`](#kraft-w009) and [`KRAFT-W012`](#kraft-w012), which are also read from the mapping declaration (the `@MapConfig` object, or the `@MapFrom` / `@MapTo` class), so one annotation covers every property of that mapper.
 - Errors cannot be suppressed: they mean Kraft cannot generate valid code.
 
 ## Errors
@@ -1425,6 +1425,88 @@ For `@MapIgnoreField` the hint is `Use @MapIgnore on the property for @MapFrom/@
 - On a `@MapFrom` / `@MapTo` class, remove the annotation and put `@MapField(counterPartName = ...)` (rename) or `@MapIgnore` (ignore) on the property.
 - Or move the rule to a `@MapConfig` object for the same source and target.
 
+### KRAFT-E072 — Target property has no mapping source {#kraft-e072}
+
+**Severity:** error
+
+**Cause:** The build sets [`unmappedTargets = STRICT`](target-policies.md#unmappedtargets), and a target property that has a default value, or is nullable, has no mapping source: no same-named source property, no `@MapField` / `@FieldMapping` rename, no `@MapIgnore` / `@MapIgnoreField` entry, no `@MapUsing` and no `@MapConstant`. Under the default policy, `IGNORE`, Kraft would use the default or pass `null` (with [`KRAFT-W009`](#kraft-w009)) instead.
+
+```kotlin
+// build.gradle.kts: kraft { unmappedTargets = STRICT }
+data class PersonSource(val name: String)
+data class PersonDto(val name: String, val score: Int = 0) // error: 'score' has no source
+
+@MapConfig(source = PersonSource::class, target = PersonDto::class)
+object PersonMapper
+```
+
+The error reads:
+
+```text
+[KRAFT-E072] Property 'score' in target type 'PersonDto' has no mapping source, and unmappedTargets = STRICT requires one.
+```
+
+**Fix:**
+
+- Map it: `@FieldMapping(source = "...", target = "score")` on the `@MapConfig` object, or `@MapField` on the property.
+- Or set it with `@MapUsing(target = "score")`, or `@MapConstant val score = ...` (see [Constant Values](constant-values.md)).
+- Or keep the default on purpose: `@MapIgnoreField("score")` on the `@MapConfig` object, or `@MapIgnore` on the property of a `@MapFrom` / `@MapTo` class.
+- For a nullable property **without** a default, an ignore alone is [`KRAFT-E013`](#kraft-e013): give it a default (`= null`) and then ignore it, or use `@MapConstant val nickname: String? = null`.
+- Or relax the policy to `WARN`, which reports the same properties as [`KRAFT-W012`](#kraft-w012) without failing.
+
+### KRAFT-E073 — Nullable collection would become empty {#kraft-e073}
+
+**Severity:** error
+
+**Cause:** The build sets [`nullCollections = ERROR`](target-policies.md#nullcollections), and a nullable source collection, array or map is mapped into a non-null one, at the top level or at any nesting level. Under the default policy, `EMPTY`, Kraft would generate an empty fallback (`?: emptyList()`, see [Collection Mapping](collection-mapping.md#why-null-becomes-empty-here-but-is-an-error-elsewhere)), which makes `null` and empty indistinguishable.
+
+```kotlin
+// build.gradle.kts: kraft { nullCollections = ERROR }
+data class Order(val items: List<Item>?)
+data class OrderDto(val items: List<ItemDto>) // error: null would become emptyList()
+
+@MapConfig(source = Order::class, target = OrderDto::class)
+object OrderMapper
+```
+
+The error reads:
+
+```text
+[KRAFT-E073] Property 'items' in target type 'OrderDto' would turn a null List<Item>? into an empty List<ItemDto>, and nullCollections = ERROR forbids that.
+```
+
+Nullable *elements* (`List<Item?>` into `List<ItemDto>`) are not affected: they are dropped with `mapNotNull`, which is not an empty fallback.
+
+**Fix:**
+
+- Make the target nullable (`List<ItemDto>?`) so `null` survives.
+- Or decide what `null` becomes for this one property with a whole-source `@MapUsing(target = "items")`.
+- Or allow the fallback again with `nullCollections = EMPTY`.
+
+### KRAFT-E074 — Invalid target policy option {#kraft-e074}
+
+**Severity:** error
+
+**Cause:** The KSP option `kraft.unmappedTargets` or `kraft.nullCollections` has a value that is not one of its policies. Values are matched ignoring case; an empty value means the default. Kraft generates nothing in that round, so no mapper is built against a policy you did not ask for.
+
+```kotlin
+// build.gradle.kts
+ksp {
+    arg("kraft.unmappedTargets", "loud") // error: not IGNORE, WARN or STRICT
+}
+```
+
+The error reads:
+
+```text
+[KRAFT-E074] KSP option 'kraft.unmappedTargets' has the value 'loud', which is not one of IGNORE, WARN, STRICT.
+```
+
+**Fix:**
+
+- Use one of the listed values. With the Kraft Gradle plugin, prefer the typed DSL (`kraft { unmappedTargets = WARN }`), which cannot hold an invalid value.
+- Or remove the option to get the default (`IGNORE`, `EMPTY`).
+
 ## Warnings
 
 ### KRAFT-W001 — Redundant @MapUsing {#kraft-w001}
@@ -1633,6 +1715,8 @@ object PersonMapper
 - Or set it from the mapper object: `@MapConstant val nickname = ...` (see [Constant Values](constant-values.md)).
 - Or add `@Suppress("KRAFT-W009")` to the property or to the mapping declaration (the `@MapConfig` object, or the `@MapFrom` / `@MapTo` class). Suppression does not change the generated code.
 
+This warning is what the default [`unmappedTargets = IGNORE`](target-policies.md#unmappedtargets) policy reports. Under `WARN` it is replaced by [`KRAFT-W012`](#kraft-w012), and under `STRICT` by the error [`KRAFT-E072`](#kraft-e072).
+
 ### KRAFT-W010 — @MapIgnoreField SOURCE without @MapReverse {#kraft-w010}
 
 **Severity:** warning
@@ -1671,3 +1755,27 @@ object UserMapper
 - For the identical rule written more than once, keep the last copy and delete the earlier ones. Kraft uses the last copy, so deleting it instead can change which rule wins.
 - On a `@MapReverse` mapper where one source feeds several targets, keep the forward renames and choose the reverse value with `@MapUsing(target = "<source>", direction = ConverterDirection.REVERSE)`. A target that a `@MapUsing` claims is not reported.
 - Or add `@Suppress("KRAFT-W011")` to the config object to keep the current behaviour without the warning. A later release may make this an error.
+
+### KRAFT-W012 — Target property has no mapping source {#kraft-w012}
+
+**Severity:** warning
+
+**Cause:** The build sets [`unmappedTargets = WARN`](target-policies.md#unmappedtargets), and a target property that has a default value, or is nullable, has no mapping source. Kraft generates the same code as under the default policy (the default is used, or `null` is passed) and warns once for the property. For a nullable property without a default, this warning replaces [`KRAFT-W009`](#kraft-w009): you never get both.
+
+```kotlin
+// build.gradle.kts: kraft { unmappedTargets = WARN }
+data class PersonSource(val name: String)
+data class PersonDto(val name: String, val score: Int = 0, val nickname: String?)
+
+@MapConfig(source = PersonSource::class, target = PersonDto::class)
+object PersonMapper
+// warning for 'score': ... so Kraft uses its default value.
+// warning for 'nickname': ... so Kraft passes null.
+```
+
+**Fix:**
+
+- Map it, or set it with `@MapUsing` / `@MapConstant`, as for [`KRAFT-E072`](#kraft-e072).
+- Or keep the default on purpose with `@MapIgnoreField("score")` (`@MapIgnore` in a `@MapFrom` / `@MapTo` class).
+- Or add `@Suppress("KRAFT-W012")` to the property, its constructor parameter, or the mapping declaration (the `@MapConfig` object, or the `@MapFrom` / `@MapTo` class). Like `KRAFT-W009`, it is read from the mapping declaration too, so one annotation covers the whole mapper.
+- For a nullable property without a default, an existing `@Suppress("KRAFT-W009")` also silences this warning, so switching a project to `WARN` does not undo suppressions you already reviewed. It does not cover defaulted properties.
