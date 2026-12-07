@@ -184,6 +184,8 @@ Generated: `items = this.items?.map { it.toItemDto() }`
 
 Generated: `items = this.items?.map { it.toItemDto() } ?: emptyList()`
 
+This fallback is the default. With [`nullCollections = ERROR`](target-policies.md#nullcollections) it is a compile error ([`KRAFT-E073`](errors.md#kraft-e073)) instead.
+
 ### Set equivalents
 
 For `Set` collections, nullable sources produce `?.toSet()` chaining:
@@ -203,11 +205,11 @@ A nullable source mapped to a non-null target is handled three ways in Kraft, de
 
 | Target | Nullable source, non-null target | Why |
 |--------|----------------------------------|-----|
-| A collection or map | Falls back to an empty one (`emptyList()`, `emptySet()`, `emptyMap()`, `emptyArray()`…), whatever the elements are: nested objects, enums, value classes or converter results | An empty container is a natural "nothing here" value, and API DTOs often send `null` where the domain model wants an empty list. |
+| A collection or map | Falls back to an empty one (`emptyList()`, `emptySet()`, `emptyMap()`, `emptyArray()`…), whatever the elements are: nested objects, enums, value classes or converter results. With [`nullCollections = ERROR`](target-policies.md#nullcollections): [`KRAFT-E073`](errors.md#kraft-e073) | An empty container is a natural "nothing here" value, and API DTOs often send `null` where the domain model wants an empty list. |
 | A nested object | [`KRAFT-E014`](errors.md#kraft-e014) | Kraft never invents an object. There is no value it could build without your input. |
 | A scalar through a converter | [`KRAFT-E005`](errors.md#kraft-e005) | A safe call on a converter yields `Y?`, and a scalar has no natural empty value. Declare an `X? → Y` converter, or supply the default with a whole-source `@MapUsing` (see [custom converters](custom-converters.md#restrictions-and-caveats)). |
 
-The collection fallback means a `null` source list and an empty one map to the same target value. If your domain treats them differently (for example, `null` means "not loaded" and empty means "loaded, nothing found"), keep the target nullable (`List<ItemDto>?`), so Kraft generates a plain safe call and the `null` survives. To turn `null` into something else, write a `@MapUsing` for that property.
+The collection fallback means a `null` source list and an empty one map to the same target value. If your domain treats them differently (for example, `null` means "not loaded" and empty means "loaded, nothing found"), keep the target nullable (`List<ItemDto>?`), so Kraft generates a plain safe call and the `null` survives. To turn `null` into something else, write a `@MapUsing` for that property. To make Kraft refuse the fallback everywhere in a module, so no property can collapse the two by accident, set [`nullCollections = ERROR`](target-policies.md#nullcollections) in the `kraft { }` block.
 
 Inside a map the rule is stricter: a nullable map value mapped to a non-null one is a type-mismatch error, because dropping the entry would also lose its key.
 
