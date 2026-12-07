@@ -185,6 +185,66 @@ ksp {
 
 The report is packaged with the compilation's resources, so leave it off for published builds.
 
+## kraft.unmappedTargets
+
+What Kraft does with a target property that has no mapping source. See [Target Policies](target-policies.md#unmappedtargets) for what each value generates and reports.
+
+### Default
+
+`IGNORE`: a defaulted property keeps its default, a nullable one gets `null` and [KRAFT-W009](errors.md#kraft-w009).
+
+### Values
+
+`IGNORE`, `WARN` or `STRICT`, matched ignoring case. An empty value means the default; anything else is [KRAFT-E074](errors.md#kraft-e074).
+
+### Configuration
+
+With the DSL (bare names, no import):
+
+```kotlin
+kraft {
+    unmappedTargets = WARN
+}
+```
+
+Or as a raw KSP arg:
+
+```kotlin
+ksp {
+    arg("kraft.unmappedTargets", "WARN")
+}
+```
+
+## kraft.nullCollections
+
+What Kraft does with a nullable source collection, array or map mapped into a non-null one. See [Target Policies](target-policies.md#nullcollections).
+
+### Default
+
+`EMPTY`: fall back to an empty container (`?: emptyList()`).
+
+### Values
+
+`EMPTY` or `ERROR`, matched ignoring case. An empty value means the default; anything else is [KRAFT-E074](errors.md#kraft-e074).
+
+### Configuration
+
+With the DSL:
+
+```kotlin
+kraft {
+    nullCollections = ERROR
+}
+```
+
+Or as a raw KSP arg:
+
+```kotlin
+ksp {
+    arg("kraft.nullCollections", "ERROR")
+}
+```
+
 ## kraft.side.*
 
 Register named layers (`Dto`, `Domain`, `Entity`, …) so Kraft emits short alias extensions like `.toDomain()` alongside the verbose mappers. See [Side Aliases](side-aliases.md) for the full feature guide; this section is a reference of the four KSP keys.
