@@ -128,6 +128,8 @@ public fun PersonSource.toPersonDto(): PersonDto = PersonDto(
 
 Kraft also warns with [KRAFT-W009](errors.md#kraft-w009), because a renamed source property would otherwise turn into a silent `null`. Write `val nickname: String? = null` to make `null` the intended value. The property is then omitted like any other defaulted property, and the warning goes away.
 
+Both rules above are the default [`unmappedTargets = IGNORE`](target-policies.md#unmappedtargets) policy. To be warned about every property with no source, or to make them compile errors, set `unmappedTargets = WARN` or `STRICT` in the `kraft { }` block.
+
 ## @MapIgnore
 
 Use `@MapIgnore` to explicitly skip a target property when using `@MapFrom` or `@MapTo`. The property must declare a default value (e.g. `= null` for nullable types) since Kraft will not supply a value for it. For the config-based equivalent, see [Ignore Rules](ignore-rules.md).
