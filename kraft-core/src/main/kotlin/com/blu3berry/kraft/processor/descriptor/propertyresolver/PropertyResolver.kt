@@ -5,11 +5,13 @@ import com.blu3berry.kraft.model.descriptor.MappingContext
 import com.blu3berry.kraft.model.PropertyInfo
 import com.blu3berry.kraft.model.descriptor.ConverterSource
 import com.blu3berry.kraft.model.descriptor.PropertyMappingStrategy
+import com.blu3berry.kraft.model.descriptor.UnmappedTargetPolicy
 import com.blu3berry.kraft.processor.diagnostics.ErrorTrackingLogger
 import com.blu3berry.kraft.processor.diagnostics.KraftDiagnostic
 import com.blu3berry.kraft.processor.diagnostics.isKraftSuppressed
 import com.blu3berry.kraft.processor.util.mapperDroppedWithoutDiagnostic
 import com.blu3berry.kraft.processor.util.nullableTargetDefaultedToNull
+import com.blu3berry.kraft.processor.util.unmappedTarget
 import com.blu3berry.kraft.processor.diagnostics.MutedKspLogger
 import com.blu3berry.kraft.processor.descriptor.propertyresolver.rules.ClassOverrideRule
 import com.blu3berry.kraft.processor.descriptor.propertyresolver.rules.ConstantRule
@@ -62,41 +64,62 @@ class PropertyResolver(private val rules: List<MappingRule> = default()) {
     }
 
     /**
-     * What to generate for a target property no rule resolved and no rule reported an error for:
-     * a defaulted property is left out of the constructor call so Kotlin applies its default,
-     * and a nullable property without a default receives `null` plus `KRAFT-W009`, unless
-     * suppressed. Anything else cannot be mapped.
+     * What to generate for a target property no rule resolved and no rule reported an error for,
+     * decided by the `unmappedTargets` policy:
+     * - `IGNORE`: a defaulted property is left out of the constructor call so Kotlin applies its
+     *   default, and a nullable property without a default receives `null` plus `KRAFT-W009`,
+     *   unless suppressed.
+     * - `WARN`: the same code, with `KRAFT-W012` instead (one warning per property, never two).
+     * - `STRICT`: `KRAFT-E072`, and the property cannot be mapped.
+     * Anything else (non-null, no default) cannot be mapped under any policy.
      */
     private fun missingSourceFallback(
         target: PropertyInfo,
         ctx: MappingContext
-    ): PropertyMappingStrategy? = when {
-        target.hasDefault -> PropertyMappingStrategy.Ignored(target)
-        target.type.ksType.nullability != Nullability.NOT_NULL -> {
-            if (!target.isW009Suppressed(ctx)) {
-                ctx.logger.nullableTargetDefaultedToNull(ctx.targetTypeName, target, target.declaration)
-            }
-            PropertyMappingStrategy.Constant(target, "null")
-        }
-        else -> {
+    ): PropertyMappingStrategy? {
+        val nullable = target.type.ksType.nullability != Nullability.NOT_NULL
+        if (!target.hasDefault && !nullable) {
             // Guard (KRAFT-E065): a mapper must never be dropped without an error.
             ctx.logger.mapperDroppedWithoutDiagnostic(ctx.targetTypeName, target, target.declaration)
-            null
+            return null
+        }
+        val policy = ctx.policies.unmappedTargets
+        when (policy) {
+            UnmappedTargetPolicy.IGNORE -> if (!target.hasDefault && !target.isSuppressed(W009, ctx)) {
+                ctx.logger.nullableTargetDefaultedToNull(ctx.targetTypeName, target, target.declaration)
+            }
+            UnmappedTargetPolicy.WARN -> if (!target.isW012Suppressed(ctx)) {
+                ctx.logger.unmappedTarget(policy, ctx.targetTypeName, target, target.declaration)
+            }
+            UnmappedTargetPolicy.STRICT -> {
+                ctx.logger.unmappedTarget(policy, ctx.targetTypeName, target, target.declaration)
+                return null
+            }
+        }
+        return if (target.hasDefault) {
+            PropertyMappingStrategy.Ignored(target, byFallback = true)
+        } else {
+            PropertyMappingStrategy.Constant(target, "null")
         }
     }
 
     /**
-     * `KRAFT-W009` is suppressed by `@Suppress("KRAFT-W009")` on the target property, on its
+     * `KRAFT-W012` is silenced by its own code, or, for a nullable target without a default (the
+     * case `KRAFT-W009` covers under `IGNORE`), by an existing `KRAFT-W009` suppression.
+     */
+    private fun PropertyInfo.isW012Suppressed(ctx: MappingContext): Boolean =
+        isSuppressed(KraftDiagnostic.UNMAPPED_TARGET_WARN, ctx) || (!hasDefault && isSuppressed(W009, ctx))
+
+    /**
+     * A per-property warning is suppressed by `@Suppress("<code>")` on the target property, on its
      * constructor parameter (where Kotlin puts an annotation on a constructor `val` without a
      * use-site target), or on the mapping declaration. Three single-declaration checks, so
      * [isKraftSuppressed] keeps its "only this declaration" contract.
      */
-    private fun PropertyInfo.isW009Suppressed(ctx: MappingContext): Boolean {
-        val w009 = KraftDiagnostic.NULLABLE_TARGET_DEFAULTED_TO_NULL
-        return declaration.isKraftSuppressed(w009) ||
-            parameter?.isKraftSuppressed(w009) == true ||
-            ctx.mappingDeclaration?.isKraftSuppressed(w009) == true
-    }
+    private fun PropertyInfo.isSuppressed(diagnostic: KraftDiagnostic, ctx: MappingContext): Boolean =
+        declaration.isKraftSuppressed(diagnostic) ||
+            parameter?.isKraftSuppressed(diagnostic) == true ||
+            ctx.mappingDeclaration?.isKraftSuppressed(diagnostic) == true
 
     /**
      * Shadow probe for `KRAFT-W001`: what would Kraft have generated for [target] if the
@@ -170,6 +193,8 @@ class PropertyResolver(private val rules: List<MappingRule> = default()) {
     }
 
     companion object {
+        private val W009 = KraftDiagnostic.NULLABLE_TARGET_DEFAULTED_TO_NULL
+
         /**
          * Rule evaluation order — the first rule that returns non-null wins.
          * DO NOT reorder without understanding the constraints below.

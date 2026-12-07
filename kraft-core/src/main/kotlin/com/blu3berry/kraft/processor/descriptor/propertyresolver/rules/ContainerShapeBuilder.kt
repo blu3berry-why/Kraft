@@ -201,6 +201,20 @@ internal object ContainerShapeBuilder {
         return LeafOperationResolver.resolveElement(srcElement, tgtElement, ctx)
     }
 
+    /** A type with simple names and the nullability of every level, containers included: `List<List<Item>?>?`. */
+    fun typeNameWithNullability(type: TypeInfo): String {
+        val container = mappedContainerOf(type)
+        val key = container?.key
+        val element = container?.element
+        val base = when {
+            container != null && key != null && element != null ->
+                "${container.kind.simpleName}<${typeNameWithNullability(key)}, ${typeNameWithNullability(element)}>"
+            container != null && element != null -> "${container.kind.simpleName}<${typeNameWithNullability(element)}>"
+            else -> type.simpleName
+        }
+        return base + if (type.isNullable) "?" else ""
+    }
+
     /** A type as the diagnostics print it: simple names with type arguments, containers recursively. */
     private fun typeName(type: TypeInfo): String {
         val container = mappedContainerOf(type)

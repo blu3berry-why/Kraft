@@ -1,5 +1,6 @@
 package com.blu3berry.kraft.processor.descriptor
 
+import com.blu3berry.kraft.model.descriptor.TargetPolicies
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.blu3berry.kraft.model.scan.ClassMappingScanResult
@@ -18,7 +19,8 @@ import com.blu3berry.kraft.processor.diagnostics.report
 
 /** Top-level orchestrator that converts scan results into a list of [MapperDescriptor], resolving implicit nested dependencies via DFS. */
 class DescriptorBuilder(
-    private val logger: KSPLogger
+    private val logger: KSPLogger,
+    private val policies: TargetPolicies = TargetPolicies.DEFAULT
 ) {
 
     fun build(
@@ -139,7 +141,7 @@ class DescriptorBuilder(
                 it.sourceType.declaration == mapping.sourceType &&
                     it.targetType.declaration == mapping.targetType
             }
-            ClassDescriptorBuilder(logger, mapping, configsForThis, enumsForThis, globalConverters)
+            ClassDescriptorBuilder(logger, mapping, configsForThis, enumsForThis, globalConverters, policies)
                 .build()
                 ?.let { builtDescriptors[it.id] = it }
         }
@@ -167,7 +169,8 @@ class DescriptorBuilder(
                 logger = logger,
                 config = config,
                 enumMappings = enumsForThis,
-                globalConverters = globalConverters
+                globalConverters = globalConverters,
+                policies = policies
             ).build()
                 ?.let {
                     val existing = builtDescriptors[it.id]
@@ -261,7 +264,7 @@ class DescriptorBuilder(
         )
         if (reverseId in builtDescriptors) return
 
-        ReverseDescriptorBuilder(logger, forwardDescriptor, configs, errorNode, globalConverters)
+        ReverseDescriptorBuilder(logger, forwardDescriptor, configs, errorNode, globalConverters, policies)
             .build()
             ?.let { builtDescriptors[it.id] = it }
     }
@@ -395,7 +398,8 @@ class DescriptorBuilder(
             mapping = syntheticMapping,
             configObjects = configsForThis,
             enumMappings = emptyList(),
-            globalConverters = globalConverters
+            globalConverters = globalConverters,
+            policies = policies
         ).build()
     }
 

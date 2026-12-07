@@ -19,6 +19,7 @@ import com.blu3berry.kraft.processor.codegen.generator.mergeWithEnumAmbiguityChe
 import com.blu3berry.kraft.processor.descriptor.DescriptorBuilder
 import com.blu3berry.kraft.processor.scanner.AutoEnumMappingDeriver
 import com.blu3berry.kraft.model.descriptor.EnumMappingDescriptor
+import com.blu3berry.kraft.model.descriptor.TargetPolicies
 import com.blu3berry.kraft.model.scan.ConverterEntry
 import com.blu3berry.kraft.model.scan.ConverterTypeKey
 import com.blu3berry.kraft.model.scan.GlobalConverterRegistry
@@ -75,7 +76,7 @@ class AutoMapperProcessor(
                 ?: "to\${target}"
         )
 
-        val sideRegistry = parseSideRegistryOrNull() ?: run {
+        val (policies, sideRegistry) = parseProjectConfigOrNull() ?: run {
             // The round stops here, but onError() still writes the report: keep the
             // converters already discovered so it is not empty.
             reportCollector?.addConverters(handWrittenConverters.entries) { null }
@@ -121,7 +122,7 @@ class AutoMapperProcessor(
             moduleIdOption = env.options[KraftKspConstants.OPTION_MODULE_ID]
         ).generate(sameModuleConverters, codeGenerator)
 
-        val descriptors = DescriptorBuilder(logger).build(
+        val descriptors = DescriptorBuilder(logger, policies).build(
             classMappings = classMappings,
             configMappings = configMappings,
             enumMappings = enumMappings,
@@ -189,6 +190,32 @@ class AutoMapperProcessor(
         silentClasspathFallback = classpathScanner::lookupByNameSilently,
         resolvedClasspathEntries = classpathScanner::resolvedEntries
     )
+
+    /**
+     * The project-level options: target policies, then sides. Null once either was reported
+     * as invalid, so the caller stops the round.
+     */
+    private fun parseProjectConfigOrNull(): Pair<TargetPolicies, SideRegistry>? {
+        val policies = parsePoliciesOrNull() ?: return null
+        val sideRegistry = parseSideRegistryOrNull() ?: return null
+        return policies to sideRegistry
+    }
+
+    /**
+     * Reads the target policies (`kraft.unmappedTargets`, `kraft.nullCollections`), or returns
+     * null after reporting `KRAFT-E074` for an unknown value, so nothing is generated against a
+     * policy the user did not ask for.
+     */
+    private fun parsePoliciesOrNull(): TargetPolicies? = try {
+        TargetPolicies.parseFromOptions(env.options)
+    } catch (e: IllegalArgumentException) {
+        logger.report(
+            KraftDiagnostic.INVALID_POLICY_OPTION,
+            e.message ?: "Invalid Kraft target policy option.",
+            null
+        )
+        null
+    }
 
     /**
      * Builds the [SideRegistry] from KSP options, or returns null after logging

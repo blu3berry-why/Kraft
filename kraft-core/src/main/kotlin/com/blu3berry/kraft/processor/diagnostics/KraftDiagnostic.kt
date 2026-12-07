@@ -235,6 +235,15 @@ enum class KraftDiagnostic(
     /** A flat `@FieldMapping` or `@MapIgnoreField` sits on a declaration without `@MapConfig`. */
     FLAT_RULE_WITHOUT_MAP_CONFIG("KRAFT-E071", Severity.ERROR, "Flat rule without @MapConfig"),
 
+    /** Under `unmappedTargets = STRICT`, a defaulted or nullable target property has no mapping source. */
+    UNMAPPED_TARGET_STRICT("KRAFT-E072", Severity.ERROR, "Target property has no mapping source"),
+
+    /** Under `nullCollections = ERROR`, a nullable source container would fall back to an empty one. */
+    NULL_COLLECTION_FALLBACK("KRAFT-E073", Severity.ERROR, "Nullable collection would become empty"),
+
+    /** `kraft.unmappedTargets` or `kraft.nullCollections` has a value that is not one of its policies. */
+    INVALID_POLICY_OPTION("KRAFT-E074", Severity.ERROR, "Invalid target policy option"),
+
     /** A `BOTH`-direction `@MapIgnoreField` names a property missing from one direction's target. */
     IGNORE_FIELD_NOT_FOUND_BOTH("KRAFT-W003", Severity.WARNING, "@MapIgnoreField(BOTH) property not found"),
 
@@ -261,6 +270,9 @@ enum class KraftDiagnostic(
 
     /** Two `@FieldMapping` rules in one form claim one target in one direction; the last one wins. */
     DUPLICATE_FIELD_MAPPING("KRAFT-W011", Severity.WARNING, "More than one @FieldMapping for one target"),
+
+    /** Under `unmappedTargets = WARN`, a defaulted or nullable target property has no mapping source. */
+    UNMAPPED_TARGET_WARN("KRAFT-W012", Severity.WARNING, "Target property has no mapping source"),
     ;
 
     /** The heading anchor on the errors reference page, e.g. `kraft-w001`. */
