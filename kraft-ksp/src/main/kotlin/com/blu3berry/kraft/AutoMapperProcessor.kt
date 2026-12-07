@@ -140,6 +140,7 @@ class AutoMapperProcessor(
         reportCollector?.collectRound(
             mergedConverters, classpathScanner, declaredEnumMappings, syntheticEnumConverters, sideRegistry
         )
+        reportCollector?.addMappers(descriptors)
 
         return deferred
     }
@@ -197,6 +198,7 @@ class AutoMapperProcessor(
      */
     private fun parseProjectConfigOrNull(): Pair<TargetPolicies, SideRegistry>? {
         val policies = parsePoliciesOrNull() ?: return null
+        reportCollector?.setPolicies(policies)
         val sideRegistry = parseSideRegistryOrNull() ?: return null
         return policies to sideRegistry
     }
