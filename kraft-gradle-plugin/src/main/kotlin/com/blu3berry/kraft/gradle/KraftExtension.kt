@@ -21,6 +21,8 @@ import javax.inject.Inject
  *     side("dto")    { packagePattern = "com.example.dto.**" }     // name defaults to "Dto"
  *     side("domain") { packagePattern = "com.example.domain.**" }  // name defaults to "Domain"
  *     report = true                                               // optional: write kraft/report.json
+ *     unmappedTargets = WARN                                      // optional: IGNORE (default) | WARN | STRICT
+ *     nullCollections = ERROR                                     // optional: EMPTY (default) | ERROR
  * }
  * ```
  */
@@ -42,6 +44,41 @@ abstract class KraftExtension @Inject constructor(objects: ObjectFactory) {
      * Unset → the processor default, off.
      */
     abstract val report: Property<Boolean>
+
+    /**
+     * `kraft.unmappedTargets`: what Kraft does with a target property that has no mapping source.
+     * Unset → the processor default, [UnmappedTargetPolicy.IGNORE].
+     */
+    abstract val unmappedTargets: Property<UnmappedTargetPolicy>
+
+    /**
+     * `kraft.nullCollections`: what Kraft does with a nullable source collection mapped into a
+     * non-null one. Unset → the processor default, [NullCollectionPolicy.EMPTY].
+     */
+    abstract val nullCollections: Property<NullCollectionPolicy>
+
+    // Bare policy names inside the block (`unmappedTargets = STRICT`) without an import.
+    // The two enums share no entry name, so each name is unambiguous.
+
+    /** [UnmappedTargetPolicy.IGNORE], usable as a bare name inside `kraft { }`. */
+    @Suppress("PropertyName", "VariableNaming")
+    val IGNORE: UnmappedTargetPolicy = UnmappedTargetPolicy.IGNORE
+
+    /** [UnmappedTargetPolicy.WARN], usable as a bare name inside `kraft { }`. */
+    @Suppress("PropertyName", "VariableNaming")
+    val WARN: UnmappedTargetPolicy = UnmappedTargetPolicy.WARN
+
+    /** [UnmappedTargetPolicy.STRICT], usable as a bare name inside `kraft { }`. */
+    @Suppress("PropertyName", "VariableNaming")
+    val STRICT: UnmappedTargetPolicy = UnmappedTargetPolicy.STRICT
+
+    /** [NullCollectionPolicy.EMPTY], usable as a bare name inside `kraft { }`. */
+    @Suppress("PropertyName", "VariableNaming")
+    val EMPTY: NullCollectionPolicy = NullCollectionPolicy.EMPTY
+
+    /** [NullCollectionPolicy.ERROR], usable as a bare name inside `kraft { }`. */
+    @Suppress("PropertyName", "VariableNaming")
+    val ERROR: NullCollectionPolicy = NullCollectionPolicy.ERROR
 
     /** Named side registry: `side("dto") { … }` → `kraft.side.dto.*`. */
     val sides: NamedDomainObjectContainer<KraftSide> =
