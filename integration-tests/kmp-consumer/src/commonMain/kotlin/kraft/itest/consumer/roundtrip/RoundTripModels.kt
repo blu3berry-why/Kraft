@@ -118,17 +118,18 @@ object CustomerMapper
 
 /**
  * `T?` on the domain side, non-null on the DTO side: forward falls back to empty, reverse lifts.
- * A value-class element (`Set<TagId>?` into `Set<String>`) is left out: it fails with KRAFT-E005
- * instead of falling back to empty (roadmap #45).
+ * Covers nested elements, map values and value-class elements (`Set<TagId>?` into `Set<String>`).
  */
 data class Inbox(
     val messages: List<Address>?,
     val folders: Map<String, Address>?,
+    val labels: Set<TagId>?,
 )
 
 data class InboxDto(
     val messages: List<AddressDto>,
     val folders: Map<String, AddressDto>,
+    val labels: Set<String>,
 )
 
 @MapReverse
