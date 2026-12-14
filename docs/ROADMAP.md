@@ -150,7 +150,7 @@ target) in `DirectMatchRule`, and let the enum and converter lookups match a nul
 its non-null key, as the element lookups already do (#1). Add the four rows above to
 `integration-tests/kmp-consumer`'s `RoundTripModels.kt` (`Widening`), which leaves them out today.
 
-### 45. A nullable collection of value classes does not fall back to empty — S · Bug · open
+### 45. A nullable collection of value classes does not fall back to empty — S · Bug · done in 0.15 (#156)
 
 Found 2026-11-24 by the round-trip suite (#18). `collection-mapping.md` says a nullable source
 collection into a non-null target falls back to an empty one, and that holds for nested, enum and
@@ -160,9 +160,8 @@ reports KRAFT-E005, followed by a KRAFT-E004 for the same property.
 nullable and the target is not, on purpose since #120, but no doc states the exception and no
 test pins it.
 
-*Decided 2026-12-07 (board #48): drop the check.* *Scope:* decide which way it goes. Either drop the check so the value-class case falls back like
-the others (and add `labels: Set<TagId>?` back to `Inbox` in `RoundTripModels.kt`), or keep it,
-document it in `collection-mapping.md` and `value-classes.md`, and suppress the trailing E004.
+*Decided 2026-12-07 (board #48): drop the check.* The value-class case now falls back to empty
+like the others, and `labels: Set<TagId>?` is back on `Inbox` in `RoundTripModels.kt` (#156).
 
 ### 46. Generated output stays stale until `clean` — M · Bug · open
 
@@ -221,13 +220,16 @@ and add a docs page listing each code with its cause and fix.
 
 ---
 
-### 47. A `@MapReverse` on a split field reports a misleading type mismatch — S · DX · open
+### 47. A `@MapReverse` on a split field reports a misleading type mismatch — S · DX · done in 0.15 (#151)
 
 Re-Claw field report A3 (2026-10-14): when one source property feeds two targets, the reverse
 mapper has two candidates for one property and reports a type mismatch instead of saying so.
 
-*Scope:* detect the split in the reverse pass and suggest a reverse-only
-`@MapUsing(direction = REVERSE)` in the error.
+*Shipped in #151:* with `@MapReverse`, two `@FieldMapping` renames from one source report
+KRAFT-W011 for the reverse mapper, which suggests a reverse-only
+`@MapUsing(direction = REVERSE)`; a reverse `@MapUsing` on the shared source silences it
+(`DuplicateFieldMappingWarningTest`). *Not yet checked:* a split whose two targets have
+different types; reopen if that case still reports a type mismatch first.
 
 ### 48. The "DSL value wins" warning repeats once per module — S · DX · open
 
@@ -676,8 +678,8 @@ itself was touched on 2026-11-28), and v4.5.2 (2026-11-18) shipped without KMP. 
 be closed before it ships.
 
 **Small bugs found by the round-trip suite** (#44, #45) and the DX items from the Re-Claw field
-report (#46–#49) are S-sized `fix:` PRs that can ride along with any release; #45 needs a
-direction decision first.
+report (#46–#49) are S-sized `fix:` PRs that can ride along with any release (#45 and #47
+shipped in 0.15).
 
 **Later.** Item 19 is genuine feature work and should not jump the queue ahead of the
 diagnostics that make feature work debuggable. Item 21 rides along with 1.0.
