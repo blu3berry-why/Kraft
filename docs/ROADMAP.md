@@ -109,6 +109,9 @@ the "keep the target nullable" escape hatch for codebases where null and empty d
 
 *Open (M):* a `@MapConfig` flag that makes the nullable-collection case an error instead.
 
+*Update 2026-12-07 (board #49):* not a per-mapper flag. It becomes a project-wide default in the
+`kraft { }` DSL, designed together with #34's policy, overridable where needed.
+
 ### 27. Mappers silently dropped for defaulted / nullable targets with no source — M · Bug · done in 0.14 (#122)
 
 A mapper whose target had a defaulted or nullable property with no source was skipped with no diagnostic, so the missing `toXxx()` surfaced only at the call site. Defaulted targets are now left out of the constructor call, a nullable target without a default gets `null` plus the new KRAFT-W009, and the internal guard KRAFT-E065 ensures a mapper is never dropped without a diagnostic. Upgrade note in `upgrading.md`.
@@ -157,7 +160,7 @@ reports KRAFT-E005, followed by a KRAFT-E004 for the same property.
 nullable and the target is not, on purpose since #120, but no doc states the exception and no
 test pins it.
 
-*Scope:* decide which way it goes. Either drop the check so the value-class case falls back like
+*Decided 2026-12-07 (board #48): drop the check.* *Scope:* decide which way it goes. Either drop the check so the value-class case falls back like
 the others (and add `labels: Set<TagId>?` back to `Inbox` in `RoundTripModels.kt`), or keep it,
 document it in `collection-mapping.md` and `value-classes.md`, and suppress the trailing E004.
 
@@ -645,7 +648,14 @@ mapper does the right thing".
 
 *0.15 status (2026-12-07):* on `main` are the KRAFT-E011 crash fix (#147), the same-name import
 fix (#148), #41 (#150), #43 (#151) and #5 (`kraft.report`, #152). The release PR (#155) is open.
-Left from the plan below: #34. Whether 0.15 waits for #34 is an open decision.
+Left from the plan below: #34. **Decided 2026-12-07 (board #46): 0.15 waits for #34.**
+
+*Board decisions 2026-12-07:* #34 keeps today's behaviour by default, with `warn` / `strict` as
+opt-in (#47). #45 goes the "fall back to empty like the others" way (#48). #3's flag becomes a
+project-wide default in the `kraft { }` DSL alongside #34, not a per-`@MapConfig` flag; a single
+field can already opt out with `@MapUsing` (#49). #16 moves the pinned leg to KSP 2.3.12+ with
+AGP ≥ 8.12 on that leg, and the README says so (#50). The 0.14 announcement is dropped; 0.15 gets
+one covering both (#51).
 
 - **0.15 — Kraft explains itself.** First the silent-behaviour bugs, one `fix:` PR each with a
   failing test first: the KRAFT-E011 crash on type-parameter sources, the same-name import
