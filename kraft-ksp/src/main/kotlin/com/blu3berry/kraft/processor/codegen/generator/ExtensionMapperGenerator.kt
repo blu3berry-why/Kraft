@@ -1,7 +1,6 @@
 package com.blu3berry.kraft.processor.codegen.generator
 
 import com.google.devtools.ksp.processing.CodeGenerator
-import com.google.devtools.ksp.processing.Dependencies
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.squareup.kotlinpoet.AnnotationSpec
@@ -55,14 +54,7 @@ class ExtensionMapperGenerator(
         val fileName = "${CodeGenUtils.qualifiedSegments(descriptor.sourceType.declaration)}" +
             "To${CodeGenUtils.qualifiedSegments(descriptor.targetType.declaration)}Mapper"
 
-        val originatingFiles = listOfNotNull(
-            when (val src = descriptor.source) {
-                is MappingSource.ClassAnnotation -> src.annotatedClass.containingFile
-                is MappingSource.ConfigObject -> src.configObject.containingFile
-            },
-            descriptor.sourceType.declaration.containingFile,
-            descriptor.targetType.declaration.containingFile
-        ).distinct()
+        val originatingFiles = MapperDependencies.originatingFiles(descriptor)
 
         if (originatingFiles.isEmpty()) {
             logger.report(
@@ -95,11 +87,7 @@ class ExtensionMapperGenerator(
         )
         if (aliasFn != null) fileBuilder.addFunction(aliasFn)
 
-        @Suppress("SpreadOperator")
-        val deps = Dependencies(
-            aggregating = false,
-            *originatingFiles.toTypedArray()
-        )
+        val deps = MapperDependencies.of(descriptor, originatingFiles)
         fileBuilder.build().writeTo(codeGenerator = codeGenerator, dependencies = deps)
         logger.info("Generated extension mapper function: $packageName.$functionName")
     }
