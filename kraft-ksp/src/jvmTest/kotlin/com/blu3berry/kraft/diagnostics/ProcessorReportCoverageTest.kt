@@ -185,4 +185,25 @@ class ProcessorReportCoverageTest {
         assertThat(mappers).contains(""""source":"app.A","target":"app.B","declaredBy":"app.AbMapper"""")
         assertThat(mappers).contains(""""source":"app.B","target":"app.A","declaredBy":"app.AbMapper"""")
     }
+
+    @Test
+    fun `Implicit nested mapper into a class annotated for another source`() {
+        val report = compactReport(
+            """
+            package app
+            data class Other(val id: Int)
+            data class Inner(val id: Int)
+            @com.blu3berry.kraft.mapping.MapFrom(Other::class) data class InnerDto(val id: Int)
+            data class S(val inner: Inner)
+            data class T(val inner: InnerDto)
+
+            @com.blu3berry.kraft.config.MapConfig(source = S::class, target = T::class)
+            object M
+            """
+        )
+
+        val mappers = mappersOf(report)
+        assertThat(mappers).contains(""""source":"app.Inner","target":"app.InnerDto","declaredBy":null""")
+        assertThat(mappers).contains(""""source":"app.Other","target":"app.InnerDto","declaredBy":"app.InnerDto"""")
+    }
 }

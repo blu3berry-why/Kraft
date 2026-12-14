@@ -17,7 +17,7 @@ The `kraft { }` DSL (`KraftExtension`) is a typed front-end: `KraftKspArgEmitter
   opt out with `@MapUsing`.
 - #53: a per-`@MapConfig` override is out of scope (only one consumer today); leave room for it.
 - #54: under `STRICT`, a defaulted or nullable target with no source is an error unless it is marked
-  `@MapIgnoreField`.
+  `@MapIgnoreField`. This change narrows it for a nullable target *without* a default; see D6.
 - #55: per-mapper target coverage (which target got its value from where) is a new section of
   `kraft.report`, not build-log output.
 
@@ -30,7 +30,7 @@ The `kraft { }` DSL (`KraftExtension`) is a typed front-end: `KraftKspArgEmitter
 
 **Non-Goals:**
 - A per-`@MapConfig` override (board #53). D2 keeps the seam for it.
-- Changing `KRAFT-E013` (an ignored property with no default is still an error, nullable or not). See D6.
+- Changing `KRAFT-E013` (an ignored property with no default is still an error, nullable or not). This narrows board #54; see D6.
 - Reporting source properties that no target reads (MapStruct's `unmappedSourcePolicy`).
 
 ## Decisions
@@ -46,13 +46,14 @@ The fallback is reached only for properties no rule claimed and no rule reported
 - `IGNORE`: unchanged (`Ignored` / `Constant("null")` + `W009`).
 - `WARN`: same strategies; `KRAFT-W012` instead of `W009`, unless suppressed (D5).
 - `STRICT`: report `KRAFT-E072` and return null; the mapper is dropped with that error, which satisfies the "never dropped without a diagnostic" guard.
-A required property never reaches the fallback (`RequiredFieldErrorRule` reports `E004` first), so it gets `E004` alone under every policy. The `KRAFT-W001` shadow probe excludes the fallback, so it is unaffected.
+A required property never reaches the fallback (`RequiredFieldErrorRule` reports `E004` first), so it gets `E004` alone under every policy. The `KRAFT-W001` shadow probe excludes the fallback, so it is unaffected. The nested-mapper check behind `W001` (`ShadowNestedCheck`) builds its candidates with the same policies, so a converter is never called redundant when removing it would make the nested mapper fail with `E072` or `E073`.
 
 **D4. Under `WARN`, `KRAFT-W012` replaces `KRAFT-W009` for that property: one warning per property, never two. Under `IGNORE`, `W009` behaves exactly as today.** (Decided for this change.)
 
 **D5. `KRAFT-W012` is suppressed like `W009`: on the target property, its constructor parameter, or the mapping declaration. For a nullable target without a default, an existing `@Suppress("KRAFT-W009")` also silences it.** A `W009` suppression already says "null is intended here"; making a team re-annotate every such property when they switch to `WARN` would punish the people who already reviewed them. It does not cover defaulted targets, which `W009` never applied to.
 
-**D6. Under `STRICT`, the escape hatch is the existing ignore rule; `KRAFT-E013` is unchanged.** A defaulted target is opted out with `@MapIgnoreField` (or `@MapIgnore` in `@MapFrom` / `@MapTo`). A nullable target *without* a default cannot be ignored today (`E013`, pinned by `MapIgnoreNullableNoDefaultTest`), so `E072`'s fix list tells the user to give it a default and then ignore it, or to set it with `@MapConstant val x: T? = null` or `@MapUsing`. Relaxing `E013` for nullable targets would change behaviour under `IGNORE` too, which board #47 rules out for this change.
+**D6. Under `STRICT`, the escape hatch is the existing ignore rule; `KRAFT-E013` is unchanged.** A defaulted target is opted out with `@MapIgnoreField` (or `@MapIgnore` in `@MapFrom` / `@MapTo`). A nullable target *without* a default cannot be ignored today (`E013`, pinned by `MapIgnoreNullableNoDefaultTest`), so `E072`'s fix list tells the user to give it a default and then ignore it, or to set it with `@MapConstant val x: T? = null` or `@MapUsing`.
+*Deviation from board #54:* #54 makes `@MapIgnoreField` alone the `STRICT` exception; for a nullable target without a default, this change requires a default as well. A global relaxation of `E013` is ruled out by #47 (it would change `IGNORE`). A `STRICT`-only relaxation would not, but it would make the same `@MapIgnoreField` valid or `E013` depending on the module's policy, so switching policy could break a build that did not otherwise change. Pending board confirmation; revisit if consumers ask (see Risks).
 
 **D7. The null-collection policy lands in `ContainerRule`: after a `ContainerMapping` is built, a `fallsBackToEmpty()` walk over its `ContainerShape` decides.**
 Under `ERROR`, if any `Linear` / `Keyed` node has `sourceNullable && !targetNullable`, `ContainerRule` reports `KRAFT-E073` and returns `RuleOutcome.Reported`, so no `E005` or `E004` follows. Checking the built shape, not the source types, keeps the rule identical to what the renderer would generate, at every depth, for lists, sets, arrays and maps. `PropertyMappingStrategy.ContainerMapping` is the strategy affected; no new strategy. Nullable *elements* into non-null elements (`mapNotNull`) are not an empty fallback and are unaffected. `@MapUsing` opts out because `ConverterRule` runs before `ContainerRule`. In the `W001` probe (muted logger) the rule returns `Reported`, so a `@MapUsing` that replaces a forbidden fallback is never called redundant.

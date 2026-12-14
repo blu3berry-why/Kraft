@@ -134,7 +134,12 @@ Under `nullCollections = ERROR`, a property whose generated code would replace a
 
 #### Scenario: Inner nullable level
 - **WHEN** `Src.grid: List<List<ItemSource>?>` and `Tgt.grid: List<List<ItemDto>>` compile with `kraft.nullCollections=ERROR`
-- **THEN** compilation fails with `[KRAFT-E073]` for `grid`
+- **THEN** compilation fails with `[KRAFT-E073]` for `grid`, naming the inner level: `would turn a null List<ItemSource>? inside List<List<ItemSource>?> into an empty List<ItemDto>`
+- **AND** the body contains `Make that inner container nullable in the target (List<ItemDto>?) so null survives.`
+
+#### Scenario: Same-kind container is a type mismatch, not a fallback
+- **WHEN** `Src.items: List<String>?` and `Tgt.items: List<String>` compile with `kraft.nullCollections=EMPTY` or `kraft.nullCollections=ERROR`
+- **THEN** compilation fails with `[KRAFT-E005]` and no `KRAFT-E073` is emitted, because Kraft generates no empty fallback when only the container's nullability differs
 
 #### Scenario: Nullable target is allowed
 - **WHEN** `Src.items: List<ItemSource>?` and `Tgt.items: List<ItemDto>?` compile with `kraft.nullCollections=ERROR`

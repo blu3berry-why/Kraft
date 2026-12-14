@@ -87,8 +87,10 @@ class NullCollectionPolicyTest {
 
         assertThat(result.exitCode).isEqualTo(KotlinCompilation.ExitCode.COMPILATION_ERROR)
         assertThat(result.linesWith("[KRAFT-E073]").single()).contains(
-            "Property 'grid' in target type 'Tgt' would turn a null List<List<ItemSource>?> into an empty List<List<ItemDto>>"
+            "Property 'grid' in target type 'Tgt' would turn a null List<ItemSource>? inside List<List<ItemSource>?> " +
+                "into an empty List<ItemDto>"
         )
+        assertThat(result.messages).contains("Make that inner container nullable in the target (List<ItemDto>?)")
     }
 
     @Test
@@ -148,5 +150,16 @@ class NullCollectionPolicyTest {
         assertThat(result.exitCode).isEqualTo(KotlinCompilation.ExitCode.OK)
         assertThat(result.messages).doesNotContain("KRAFT-E073")
         assertThat(result.messages).doesNotContain("KRAFT-W001")
+    }
+
+    @Test
+    fun `Same-kind container differing only in nullability is E005 under both policies`() {
+        for (options in listOf(nullCollections("EMPTY"), error)) {
+            val result = TestKspRunner.compile(models("List<String>?", "List<String>"), kspOptions = options)
+
+            assertThat(result.exitCode).isEqualTo(KotlinCompilation.ExitCode.COMPILATION_ERROR)
+            assertThat(result.messages).contains("[KRAFT-E005]")
+            assertThat(result.messages).doesNotContain("KRAFT-E073")
+        }
     }
 }

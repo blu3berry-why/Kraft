@@ -67,7 +67,9 @@ A nullable source collection, array or map mapped into a non-null one (`List<Ite
 | `EMPTY` (default) | `items = this.items?.map { it.toItemDto() } ?: emptyList()`: `null` becomes an empty container. See [Collection Mapping](collection-mapping.md#why-null-becomes-empty-here-but-is-an-error-elsewhere). |
 | `ERROR` | Error [KRAFT-E073](errors.md#kraft-e073): Kraft never turns `null` into empty. |
 
-Use `ERROR` when `null` and empty mean different things in your domain (for example "not loaded" and "loaded, nothing found"). It applies at every nesting level (`List<List<Item>?>` into `List<List<ItemDto>>` is an error too) and to `Map` and `Array` the same way. It does not affect:
+Both values decide only what happens where Kraft would generate an empty fallback. A nullable container of the *same kind and element type* as its target (`List<String>?` into `List<String>`) gets no fallback today: it is a type mismatch, [KRAFT-E005](errors.md#kraft-e005), under either value. Make the target nullable or write a `@MapUsing` for it.
+
+Use `ERROR` when `null` and empty mean different things in your domain (for example "not loaded" and "loaded, nothing found"). It applies at every nesting level (`List<List<Item>?>` into `List<List<ItemDto>>` is an error too, and E073 names the inner `List<Item>?`) and to `Map` and `Array` the same way. It does not affect:
 
 - a nullable target (`List<ItemDto>?`): `null` survives as `null`;
 - nullable *elements* (`List<Item?>` into `List<ItemDto>`): they are dropped with `mapNotNull`, which is not an empty fallback.
@@ -75,6 +77,9 @@ Use `ERROR` when `null` and empty mean different things in your domain (for exam
 To decide what `null` becomes for one property, write a whole-source `@MapUsing`:
 
 ```kotlin
+@MapConfig(source = Item::class, target = ItemDto::class)
+object ItemMapper // declares toItemDto(): the whole-source @MapUsing below does not create it
+
 @MapConfig(source = Order::class, target = OrderDto::class)
 object OrderMapper {
     @MapUsing(target = "items")

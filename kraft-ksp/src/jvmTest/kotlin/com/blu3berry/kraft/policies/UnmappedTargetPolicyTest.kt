@@ -2,6 +2,7 @@ package com.blu3berry.kraft.policies
 
 import com.google.common.truth.Truth.assertThat
 import com.tschuchort.compiletesting.KotlinCompilation
+import com.tschuchort.compiletesting.SourceFile
 import com.blu3berry.kraft.TestKspRunner
 import org.jetbrains.kotlin.compiler.plugin.ExperimentalCompilerApi
 import org.junit.jupiter.api.Test
@@ -119,5 +120,34 @@ class UnmappedTargetPolicyTest {
         )
         assertThat(result.messages).doesNotContain("KRAFT-W009")
         assertThat(result.messages).doesNotContain("KRAFT-W012")
+    }
+
+    /** A converter for `item` shadows a nested mapper that STRICT would reject (`note` has no source). */
+    private val shadowedNestedModels = SourceFile.kotlin(
+        "Models.kt",
+        """
+        data class ItemSource(val id: Int)
+        data class ItemDto(val id: Int, val note: String? = null)
+        data class Src(val item: ItemSource)
+        data class Tgt(val item: ItemDto)
+
+        @com.blu3berry.kraft.config.MapConfig(source = Src::class, target = Tgt::class)
+        object M {
+            @com.blu3berry.kraft.config.MapUsing(source = "item", target = "item")
+            fun ItemSource.toDto(): ItemDto = ItemDto(id)
+        }
+        """
+    )
+
+    @Test
+    fun `W001 treats a nested mapper as redundant only under the policy that would build it`() {
+        val ignore = TestKspRunner.compile(shadowedNestedModels, kspOptions = unmapped("IGNORE"))
+        assertThat(ignore.exitCode).isEqualTo(KotlinCompilation.ExitCode.OK)
+        assertThat(ignore.messages).contains("KRAFT-W001")
+
+        // Removing the converter under STRICT would fail with E072, so it is not redundant.
+        val strict = TestKspRunner.compile(shadowedNestedModels, kspOptions = unmapped("STRICT"))
+        assertThat(strict.exitCode).isEqualTo(KotlinCompilation.ExitCode.OK)
+        assertThat(strict.messages).doesNotContain("KRAFT-W001")
     }
 }

@@ -1475,7 +1475,9 @@ The error reads:
 [KRAFT-E073] Property 'items' in target type 'OrderDto' would turn a null List<Item>? into an empty List<ItemDto>, and nullCollections = ERROR forbids that.
 ```
 
-Nullable *elements* (`List<Item?>` into `List<ItemDto>`) are not affected: they are dropped with `mapNotNull`, which is not an empty fallback.
+When the fallback is at an inner level (`List<List<Item>?>` into `List<List<ItemDto>>`), the message names that container: `would turn a null List<Item>? inside List<List<Item>?> into an empty List<ItemDto>`, and the fix is to make that inner container nullable in the target.
+
+Nullable *elements* (`List<Item?>` into `List<ItemDto>`) are not affected: they are dropped with `mapNotNull`, which is not an empty fallback. A same-kind container that differs only in nullability (`List<String>?` into `List<String>`) is not reported here either: Kraft generates no fallback for it, so it is [KRAFT-E005](#kraft-e005).
 
 **Fix:**
 

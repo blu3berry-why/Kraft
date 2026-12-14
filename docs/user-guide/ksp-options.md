@@ -221,7 +221,7 @@ What Kraft does with a nullable source collection, array or map mapped into a no
 
 ### Default
 
-`EMPTY`: fall back to an empty container (`?: emptyList()`).
+`EMPTY`: fall back to an empty container (`?: emptyList()`) wherever Kraft generates a fallback. A nullable container of the same kind and element type as its target (`List<String>?` into `List<String>`) gets no fallback and reports [KRAFT-E005](errors.md#kraft-e005) under either value.
 
 ### Values
 

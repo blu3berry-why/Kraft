@@ -89,7 +89,7 @@ class ClassDescriptorBuilder(
             id = MapperId(sourceTypeName, targetTypeName),
             sourceType = fromTypeInfo,
             targetType = toTypeInfo,
-            source = MappingSource.ClassAnnotation(mapping.annotatedClass, mapping.direction),
+            source = MappingSource.ClassAnnotation(mapping.annotatedClass, mapping.direction, mapping.implicit),
             propertyMappings = mappings,
             enumMappings = enumMappings.filter {
                 it.sourceType.declaration == sourceDecl &&

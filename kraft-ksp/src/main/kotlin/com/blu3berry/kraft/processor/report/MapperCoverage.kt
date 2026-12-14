@@ -6,7 +6,6 @@ import com.blu3berry.kraft.model.descriptor.ConverterSource
 import com.blu3berry.kraft.model.descriptor.MapperDescriptor
 import com.blu3berry.kraft.model.descriptor.MappingSource
 import com.blu3berry.kraft.model.descriptor.PropertyMappingStrategy
-import com.blu3berry.kraft.processor.util.KraftKspConstants
 
 /**
  * Builds the `mappers` coverage entry of `kraft.report` for one generated mapper: where each
@@ -62,18 +61,14 @@ internal object MapperCoverage {
 
     /**
      * The `@MapConfig` object, or the class carrying `@MapFrom` / `@MapTo`. A nested mapper Kraft
-     * builds implicitly is recorded against its target class without that annotation: null.
+     * builds implicitly has no declaration: null, even when its target class is annotated for a
+     * different source.
      */
     private fun declaredBy(source: MappingSource): String? = when (source) {
         is MappingSource.ConfigObject -> source.configObject.qualifiedName?.asString()
         is MappingSource.ClassAnnotation -> source.annotatedClass
-            .takeIf { it.hasClassMappingAnnotation() }
+            .takeUnless { source.implicit }
             ?.qualifiedName
             ?.asString()
-    }
-
-    private fun KSClassDeclaration.hasClassMappingAnnotation(): Boolean = annotations.any {
-        val fq = it.annotationType.resolve().declaration.qualifiedName?.asString()
-        fq == KraftKspConstants.FQ_MAP_FROM || fq == KraftKspConstants.FQ_MAP_TO
     }
 }

@@ -15,10 +15,14 @@ sealed interface MappingSource {
      *
      * @param annotatedClass  The class that carries the annotation.
      * @param direction       Whether the annotated class is the source or the target.
+     * @param implicit        True for a nested mapper Kraft built because a parent needed it:
+     *                        [annotatedClass] is then its target, whether or not it carries an
+     *                        annotation (it may carry one for a different source).
      */
     data class ClassAnnotation(
         val annotatedClass: KSClassDeclaration,
-        val direction: MappingDirection
+        val direction: MappingDirection,
+        val implicit: Boolean = false
     ) : MappingSource
 
     /**

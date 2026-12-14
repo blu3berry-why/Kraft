@@ -51,6 +51,7 @@ class DescriptorBuilder(
             available = builtDescriptors.keys + enumBackedIds,
             configMappings = configMappings,
             globalConverters = globalConverters.silent(),
+            policies = policies,
         )
         return builtDescriptors.values.map { dropUnavailableShadows(it, shadowNestedCheck) }
     }
@@ -82,15 +83,17 @@ class DescriptorBuilder(
     /**
      * Side-effect-free "could this nested mapper exist?" check for `KRAFT-W001` shadows.
      * Mirrors [resolveImplicit] (including its dependencies, recursively) with a
-     * [MutedKspLogger], a silent converter registry, and no registration. A cycle counts as
-     * unavailable, because the real build reports it as an error.
+     * [MutedKspLogger], a silent converter registry, the build's target policies, and no
+     * registration. A cycle counts as unavailable, because the real build reports it as an error.
      */
     private class ShadowNestedCheck(
         private val available: Set<MapperId>,
         private val configMappings: List<ConfigObjectScanResult>,
         private val globalConverters: GlobalConverterRegistry,
+        policies: TargetPolicies,
     ) {
-        private val mutedBuilder = DescriptorBuilder(MutedKspLogger)
+        // Same policies as the real build, so a nested mapper the policy rejects is unavailable here too.
+        private val mutedBuilder = DescriptorBuilder(MutedKspLogger, policies)
         private val verdicts = mutableMapOf<MapperId, Boolean>()
 
         fun isAvailable(nested: NestedMappingDescriptor): Boolean =
@@ -391,7 +394,8 @@ class DescriptorBuilder(
             sourceType = source,
             targetType = target,
             annotatedClass = target,
-            propertyScanResults = emptyList()
+            propertyScanResults = emptyList(),
+            implicit = true
         )
         return ClassDescriptorBuilder(
             logger = logger,

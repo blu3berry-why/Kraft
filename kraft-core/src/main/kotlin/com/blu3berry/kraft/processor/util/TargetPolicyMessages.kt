@@ -60,25 +60,36 @@ fun KSPLogger.unmappedTarget(
 /**
  * `KRAFT-E073`: under `nullCollections = ERROR`, property [propertyName] would turn a null
  * [sourceType] into an empty [targetType]. Both types are rendered with their nullability.
+ * When the fallback is at an inner level, [enclosingSourceType] is the property's whole
+ * source type, and the fix points at that inner container instead of the property's type.
  */
 fun KSPLogger.nullCollectionFallback(
     propertyName: String,
     targetTypeName: String,
     sourceType: String,
     targetType: String,
+    enclosingSourceType: String? = null,
     symbol: KSNode
-) = report(
-    KraftDiagnostic.NULL_COLLECTION_FALLBACK,
-    """
-    Property '$propertyName' in target type '$targetTypeName' would turn a null $sourceType into an empty $targetType, and nullCollections = ERROR forbids that.
+) {
+    val where = enclosingSourceType?.let { " inside $it" } ?: ""
+    val nullableFix = if (enclosingSourceType == null) {
+        "Make the target nullable so null survives."
+    } else {
+        "Make that inner container nullable in the target ($targetType?) so null survives."
+    }
+    report(
+        KraftDiagnostic.NULL_COLLECTION_FALLBACK,
+        """
+        Property '$propertyName' in target type '$targetTypeName' would turn a null $sourceType$where into an empty $targetType, and nullCollections = ERROR forbids that.
 
-    Why:
-    With nullCollections = ERROR, Kraft never treats an absent collection as an empty one, so null and empty stay different.
+        Why:
+        With nullCollections = ERROR, Kraft never treats an absent collection as an empty one, so null and empty stay different.
 
-    How to fix:
-      ✓ Make the target nullable so null survives.
-      ✓ Or decide what null becomes with @MapUsing(target = "$propertyName").
-      ✓ Or allow the fallback: kraft { nullCollections = EMPTY }.
-    """.trimIndent(),
-    symbol
-)
+        How to fix:
+          ✓ $nullableFix
+          ✓ Or decide what null becomes with @MapUsing(target = "$propertyName").
+          ✓ Or allow the fallback: kraft { nullCollections = EMPTY }.
+        """.trimIndent(),
+        symbol
+    )
+}
