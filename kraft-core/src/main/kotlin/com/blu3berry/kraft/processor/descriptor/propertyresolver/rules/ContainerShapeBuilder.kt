@@ -45,7 +45,7 @@ internal object ContainerShapeBuilder {
         val element = if (srcElement.ksType == tgtElement.ksType) {
             leaf(ElementOp.Identity, srcElement, tgtElement)
         } else {
-            when (val built = buildElement(srcType, tgtType, srcElement, tgtElement, target, ctx)) {
+            when (val built = buildElement(srcElement, tgtElement, target, ctx)) {
                 is Built.Ok -> built.shape
                 else -> return built
             }
@@ -89,7 +89,7 @@ internal object ContainerShapeBuilder {
         val key = if (srcKey.ksType == tgtKey.ksType) {
             leaf(ElementOp.Identity, srcKey, tgtKey)
         } else {
-            when (val built = buildKey(srcType, tgtType, srcKey, tgtKey, target, ctx)) {
+            when (val built = buildKey(srcKey, tgtKey, target, ctx)) {
                 is Built.Ok -> built.shape as ContainerShape.Leaf
                 else -> return built
             }
@@ -99,7 +99,7 @@ internal object ContainerShapeBuilder {
             leaf(ElementOp.Identity, srcValue, tgtValue)
         } else {
             if (srcValue.isNullable && !tgtValue.isNullable) return Built.Fail
-            when (val built = buildElement(srcType, tgtType, srcValue, tgtValue, target, ctx)) {
+            when (val built = buildElement(srcValue, tgtValue, target, ctx)) {
                 is Built.Ok -> built.shape
                 else -> return built
             }
@@ -125,10 +125,8 @@ internal object ContainerShapeBuilder {
      * [Built.Fail] when no operation applies, and for nullable keys, which are not mapped: the
      * rest of the chain reports KRAFT-E005.
      */
-    @Suppress("ReturnCount", "LongParameterList")
+    @Suppress("ReturnCount")
     private fun buildKey(
-        parentSource: TypeInfo,
-        parentTarget: TypeInfo,
         srcKey: TypeInfo,
         tgtKey: TypeInfo,
         target: PropertyInfo,
@@ -136,7 +134,7 @@ internal object ContainerShapeBuilder {
     ): Built {
         if (srcKey.isNullable || tgtKey.isNullable) return Built.Fail
         if (mappedContainerOf(srcKey) != null || mappedContainerOf(tgtKey) != null) return Built.Fail
-        val op = autoElementOp(parentSource, parentTarget, srcKey, tgtKey, ctx) ?: return Built.Fail
+        val op = autoElementOp(srcKey, tgtKey, ctx) ?: return Built.Fail
         val refusal = MapKeyInjectivity.refusal(op, srcKey, tgtKey, ctx) ?: return Built.Ok(leaf(op, srcKey, tgtKey))
         ctx.logger.nonInjectiveMapKey(
             propertyName = target.name,
@@ -152,8 +150,6 @@ internal object ContainerShapeBuilder {
     /** The element shape for differing element types: a nested container level, or a leaf operation. */
     @Suppress("ReturnCount")
     private fun buildElement(
-        parentSource: TypeInfo,
-        parentTarget: TypeInfo,
         srcElement: TypeInfo,
         tgtElement: TypeInfo,
         target: PropertyInfo,
@@ -167,7 +163,7 @@ internal object ContainerShapeBuilder {
             }
             return buildLinear(srcElement, tgtElement, target, ctx)
         }
-        val op = autoElementOp(parentSource, parentTarget, srcElement, tgtElement, ctx) ?: return Built.Fail
+        val op = autoElementOp(srcElement, tgtElement, ctx) ?: return Built.Fail
         return Built.Ok(leaf(op, srcElement, tgtElement))
     }
 
@@ -197,17 +193,12 @@ internal object ContainerShapeBuilder {
 
     /** The operation for differing element types, or null when none applies (the rest of the chain reports it). */
     private fun autoElementOp(
-        parentSource: TypeInfo,
-        parentTarget: TypeInfo,
         srcElement: TypeInfo,
         tgtElement: TypeInfo,
         ctx: MappingContext
     ): ElementOp? {
         if (srcElement.qualifiedName == tgtElement.qualifiedName) return null
-        val op = LeafOperationResolver.resolveElement(srcElement, tgtElement, ctx) ?: return null
-        val isValueClassOp = op is ElementOp.Wrap || op is ElementOp.Unwrap
-        if (isValueClassOp && parentSource.isNullable && !parentTarget.isNullable) return null
-        return op
+        return LeafOperationResolver.resolveElement(srcElement, tgtElement, ctx)
     }
 
     /** A type as the diagnostics print it: simple names with type arguments, containers recursively. */

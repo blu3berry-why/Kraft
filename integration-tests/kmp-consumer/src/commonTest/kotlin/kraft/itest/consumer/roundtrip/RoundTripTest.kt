@@ -152,14 +152,14 @@ class RoundTripTest {
 
     @Test
     fun nullableToNonNullCollectionsFallBackToEmpty() {
-        val inbox = Inbox(messages = listOf(home), folders = mapOf("f" to work))
-        assertEquals(InboxDto(listOf(homeDto), mapOf("f" to workDto)), inbox.toInboxDto())
+        val inbox = Inbox(messages = listOf(home), folders = mapOf("f" to work), labels = setOf(TagId("l")))
+        assertEquals(InboxDto(listOf(homeDto), mapOf("f" to workDto), setOf("l")), inbox.toInboxDto())
         assertEquals(inbox, inbox.toInboxDto().toInbox())
 
         // null and empty collapse to the same DTO; the way back yields empty, not null (documented).
-        val empty = Inbox(messages = null, folders = null)
-        assertEquals(InboxDto(emptyList(), emptyMap()), empty.toInboxDto())
-        assertEquals(Inbox(emptyList(), emptyMap()), empty.toInboxDto().toInbox())
+        val empty = Inbox(messages = null, folders = null, labels = null)
+        assertEquals(InboxDto(emptyList(), emptyMap(), emptySet()), empty.toInboxDto())
+        assertEquals(Inbox(emptyList(), emptyMap(), emptySet()), empty.toInboxDto().toInbox())
     }
 
     @Test
