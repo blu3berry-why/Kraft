@@ -118,7 +118,7 @@ data class UserDto(
 
 **Severity:** error
 
-**Cause:** A source property and the target property it maps to have different types, and no converter bridges them.
+**Cause:** A source property and the target property it maps to have different types, and no converter bridges them. A non-null source into the nullable form of its type (`String` into `String?`) is not a mismatch.
 
 ```kotlin
 data class User(val id: Int)

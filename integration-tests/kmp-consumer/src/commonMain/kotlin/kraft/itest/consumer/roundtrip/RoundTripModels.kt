@@ -139,14 +139,19 @@ object InboxMapper
 // --- One-way nullable permutations (their reverse would be a compile-time error by design) -----
 
 /**
- * Non-null source into nullable target. Only the kinds Kraft accepts today: the same widening
- * for a same-type property, an enum or a @KraftConverter pair fails with KRAFT-E005 (roadmap #44).
+ * Non-null source into nullable target, for every kind: Kotlin accepts a `T` where a `T?` is
+ * expected, and so does Kraft (roadmap #44).
  */
 data class Widening(
     val id: TagId,
     val address: Address,
     val addresses: List<Address>,
     val tags: List<TagId>,
+    val name: String,
+    val labels: List<String>,
+    val status: Status,
+    val priority: Priority,
+    val createdAt: Millis,
 )
 
 data class WideningDto(
@@ -154,6 +159,11 @@ data class WideningDto(
     val address: AddressDto?,
     val addresses: List<AddressDto>?,
     val tags: List<String>?,
+    val name: String?,
+    val labels: List<String>?,
+    val status: StatusDto?,
+    val priority: PriorityDto?,
+    val createdAt: Long?,
 )
 
 @MapConfig(source = Widening::class, target = WideningDto::class)

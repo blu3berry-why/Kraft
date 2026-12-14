@@ -94,7 +94,12 @@ class AutoEnumMappingDeriver {
         covered: Set<Pair<String, String>>,
         out: MutableMap<Pair<String, String>, EnumMappingDescriptor>,
     ) {
-        tryDeriveEnumDescriptor(sourceType, targetType, covered, out)
+        // A non-null source into a nullable target (Status → StatusDto?) calls the non-null
+        // mapper as is (roadmap #44), so derive the non-null pair for it too.
+        val leafTarget = if (sourceType.nullability == Nullability.NOT_NULL &&
+            targetType.nullability == Nullability.NULLABLE
+        ) targetType.makeNotNullable() else targetType
+        tryDeriveEnumDescriptor(sourceType, leafTarget, covered, out)
             ?.also { out.putIfAbsent(it.fqKey(), it) }
         // Element-position enum pairs (e.g. List<Status>/List<StatusDto>, or map keys
         // and values) — the walker would otherwise miss these because

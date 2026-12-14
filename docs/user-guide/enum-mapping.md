@@ -31,7 +31,8 @@ hold:
   `@MapTo` parent — directly as a property type, transitively through any
   nested data-class properties, or through `List<…>` / `Set<…>` element
   positions. Intermediate data classes do NOT need their own `@MapConfig`.
-- Both property occurrences are **non-nullable** (`Status`, not `Status?`).
+- The source property is **non-nullable** (`Status`, not `Status?`). The
+  target may be nullable (`StatusDto?`): the non-null mapper is called as is.
 - Every source-enum entry has a same-named target-enum entry. Extra
   entries on the target are fine.
 
@@ -42,7 +43,7 @@ parent has `@MapReverse`, both directions auto-derive when the by-name
 pairing also succeeds in reverse.
 
 If any of the conditions does not hold (cross-module pair, mismatched
-entry names, nullable properties, custom `fieldMappings`), declare
+entry names, a nullable source property, custom `fieldMappings`), declare
 `@MapEnum` explicitly — Kraft will not silently guess.
 
 ## Auto-Mapping
