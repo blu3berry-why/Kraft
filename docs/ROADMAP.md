@@ -109,13 +109,16 @@ the "keep the target nullable" escape hatch for codebases where null and empty d
 
 *Open (M):* a `@MapConfig` flag that makes the nullable-collection case an error instead.
 
+*Update 2026-12-07 (board #49):* not a per-mapper flag. It becomes a project-wide default in the
+`kraft { }` DSL, designed together with #34's policy, overridable where needed.
+
 ### 27. Mappers silently dropped for defaulted / nullable targets with no source — M · Bug · done in 0.14 (#122)
 
 A mapper whose target had a defaulted or nullable property with no source was skipped with no diagnostic, so the missing `toXxx()` surfaced only at the call site. Defaulted targets are now left out of the constructor call, a nullable target without a default gets `null` plus the new KRAFT-W009, and the internal guard KRAFT-E065 ensures a mapper is never dropped without a diagnostic. Upgrade note in `upgrading.md`.
 
 ---
 
-### 41. `@MapConstant(direction = REVERSE)` without `@MapReverse` is ignored silently — S · Bug · open
+### 41. `@MapConstant(direction = REVERSE)` without `@MapReverse` is ignored silently — S · Bug · done in 0.15 (#150)
 
 Found 2026-10-18 while shipping #29 (PR #129). A constant whose resolved direction is
 `REVERSE` on a `@MapConfig` object with no `@MapReverse` applies to nothing and reports
@@ -147,7 +150,7 @@ target) in `DirectMatchRule`, and let the enum and converter lookups match a nul
 its non-null key, as the element lookups already do (#1). Add the four rows above to
 `integration-tests/kmp-consumer`'s `RoundTripModels.kt` (`Widening`), which leaves them out today.
 
-### 45. A nullable collection of value classes does not fall back to empty — S · Bug · open
+### 45. A nullable collection of value classes does not fall back to empty — S · Bug · done in 0.15 (#156)
 
 Found 2026-11-24 by the round-trip suite (#18). `collection-mapping.md` says a nullable source
 collection into a non-null target falls back to an empty one, and that holds for nested, enum and
@@ -157,9 +160,19 @@ reports KRAFT-E005, followed by a KRAFT-E004 for the same property.
 nullable and the target is not, on purpose since #120, but no doc states the exception and no
 test pins it.
 
-*Scope:* decide which way it goes. Either drop the check so the value-class case falls back like
-the others (and add `labels: Set<TagId>?` back to `Inbox` in `RoundTripModels.kt`), or keep it,
-document it in `collection-mapping.md` and `value-classes.md`, and suppress the trailing E004.
+*Decided 2026-12-07 (board #48): drop the check.* The value-class case now falls back to empty
+like the others, and `labels: Set<TagId>?` is back on `Inbox` in `RoundTripModels.kt` (#156).
+
+### 46. Generated output stays stale until `clean` — M · Bug · open
+
+Re-Claw field report A5 (2026-10-14): after editing an annotated declaration, the generated
+mapper sometimes keeps the old shape until `./gradlew clean`. Suspected cause: originating files
+or the aggregating flag on the KSP outputs do not cover every annotated file that contributes to
+a mapper (a `@MapConfig` object and the classes it names live in different files).
+
+*Scope:* reproduce with a two-file `@MapConfig` in a Gradle TestKit build (edit the target class
+only, rebuild, assert the output changed), then make every contributing file an originating
+file. Pairs with #36, which needs the incremental story verified anyway.
 
 ## DX and diagnostics
 
@@ -206,6 +219,34 @@ changes (as it does in this very change).
 and add a docs page listing each code with its cause and fix.
 
 ---
+
+### 47. A `@MapReverse` on a split field reports a misleading type mismatch — S · DX · done in 0.15 (#151)
+
+Re-Claw field report A3 (2026-10-14): when one source property feeds two targets, the reverse
+mapper has two candidates for one property and reports a type mismatch instead of saying so.
+
+*Shipped in #151:* with `@MapReverse`, two `@FieldMapping` renames from one source report
+KRAFT-W011 for the reverse mapper, which suggests a reverse-only
+`@MapUsing(direction = REVERSE)`; a reverse `@MapUsing` on the shared source silences it
+(`DuplicateFieldMappingWarningTest`). *Not yet checked:* a split whose two targets have
+different types; reopen if that case still reports a type mismatch first.
+
+### 48. The "DSL value wins" warning repeats once per module — S · DX · open
+
+Re-Claw field report A4 (2026-10-14): a multi-module build prints the same warning for every
+module, and also when the DSL overrides a convention default on purpose.
+
+*Scope:* print it once per build, and not at all when the overridden value is a convention
+default rather than an explicit setting.
+
+### 49. A `@MapUsing` on a target silently overrides a `@FieldMapping` rename — S · DX · open
+
+Found 2026-11-23 while collecting input for #5: when a target has both a `@FieldMapping` rename
+and a `@MapUsing`, the `@MapUsing` wins in both directions with no diagnostic, like the
+last-wins case #43 fixed.
+
+*Scope:* a warning in the W011 family naming both rules, with `@Suppress` support. `kraft.report`
+(#5) should show which rule won.
 
 ## Docs
 
@@ -570,7 +611,7 @@ Spike confirmed KSP2 sees repeatable `SOURCE` annotations in the KMP metadata co
 that a class-targeted annotation can still be used inside an array argument (2026-10-18).
 Designed together with #29.
 
-### 43. Two rules for one target within one form resolve last-wins silently — S · Feature · open
+### 43. Two rules for one target within one form resolve last-wins silently — S · Feature · done in 0.15 (#151)
 
 Two `@FieldMapping(target = "x")` (or two `@MapIgnoreField("x")`) on one object, both in the
 array or both flat, keep the last one with no diagnostic. The same rule given in *both* forms
@@ -579,6 +620,11 @@ flat-mapconfig-annotations because an error would break existing last-wins code 
 Open Questions).
 
 *Scope:* warn first (non-breaking), then promote the warning to an error in a later minor.
+
+*Update 2026-12-07:* shipped as KRAFT-W011 (#151), including the reverse direction. The
+`@MapIgnoreField` half of the title was wrong: duplicate ignores take the union, which is
+harmless, so W011 covers `@FieldMapping` only. Promoting W011 to an error is still open and
+belongs with the 1.0 breaking changes (#21).
 
 ---
 
@@ -599,8 +645,19 @@ found: today the only way to learn what the processor decided is to read its out
 and 18 belong here too — both close the gap between "the generated text looks right" and "the
 mapper does the right thing".
 
-**Release plan (revised 2026-11-23).** 0.14 shipped #40 (flat annotations) and #29
-(constants).
+**Release plan (revised 2026-12-07).** 0.14 shipped #40 (flat annotations) and #29
+(constants). 0.14.1 shipped #17 and #18.
+
+*0.15 status (2026-12-07):* on `main` are the KRAFT-E011 crash fix (#147), the same-name import
+fix (#148), #41 (#150), #43 (#151) and #5 (`kraft.report`, #152). The release PR (#155) is open.
+Left from the plan below: #34. **Decided 2026-12-07 (board #46): 0.15 waits for #34.**
+
+*Board decisions 2026-12-07:* #34 keeps today's behaviour by default, with `warn` / `strict` as
+opt-in (#47). #45 goes the "fall back to empty like the others" way (#48). #3's flag becomes a
+project-wide default in the `kraft { }` DSL alongside #34, not a per-`@MapConfig` flag; a single
+field can already opt out with `@MapUsing` (#49). #16 moves the pinned leg to KSP 2.3.12+ with
+AGP ≥ 8.12 on that leg, and the README says so (#50). The 0.14 announcement is dropped; 0.15 gets
+one covering both (#51).
 
 - **0.15 — Kraft explains itself.** First the silent-behaviour bugs, one `fix:` PR each with a
   failing test first: the KRAFT-E011 crash on type-parameter sources, the same-name import
@@ -616,8 +673,13 @@ mapper does the right thing".
 - **0.17 — #31, #32 and #33 together**, because they change the generated function signatures.
 
 Tier 3 (#35–#38) runs alongside. Watch Konvert's KMP branch (see Positioning): as of
-2026-11-23 mcarleio/konvert#219 is still a draft, untouched since 2026-08-10, and v4.5.2
-(2026-11-18) shipped without KMP. Tier 1 should be closed before it ships.
+2026-12-07 mcarleio/konvert#219 is still a draft whose last commit is from 2026-08-10 (the PR
+itself was touched on 2026-11-28), and v4.5.2 (2026-11-18) shipped without KMP. Tier 1 should
+be closed before it ships.
+
+**Small bugs found by the round-trip suite** (#44, #45) and the DX items from the Re-Claw field
+report (#46–#49) are S-sized `fix:` PRs that can ride along with any release (#45 and #47
+shipped in 0.15).
 
 **Later.** Item 19 is genuine feature work and should not jump the queue ahead of the
 diagnostics that make feature work debuggable. Item 21 rides along with 1.0.
