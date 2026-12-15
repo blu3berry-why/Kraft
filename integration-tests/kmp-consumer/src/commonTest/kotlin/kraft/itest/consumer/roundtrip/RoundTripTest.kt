@@ -169,6 +169,11 @@ class RoundTripTest {
             address = home,
             addresses = listOf(work),
             tags = listOf(TagId("t")),
+            name = "wide",
+            labels = listOf("a", "b"),
+            status = Status.DISABLED,
+            priority = Priority.LOW,
+            createdAt = Millis(42L),
         )
         assertEquals(
             WideningDto(
@@ -176,6 +181,11 @@ class RoundTripTest {
                 address = homeDto,
                 addresses = listOf(workDto),
                 tags = listOf("t"),
+                name = "wide",
+                labels = listOf("a", "b"),
+                status = StatusDto.INACTIVE,
+                priority = PriorityDto.LOW,
+                createdAt = 42L,
             ),
             widening.toWideningDto(),
         )

@@ -5,8 +5,12 @@ import com.blu3berry.kraft.model.PropertyInfo
 import com.blu3berry.kraft.model.descriptor.PropertyMappingStrategy
 import com.blu3berry.kraft.processor.descriptor.propertyresolver.MappingRule
 import com.blu3berry.kraft.processor.util.detailedTypeMismatch
+import com.blu3berry.kraft.processor.util.isAssignableAsIs
 
-/** [MappingRule] for direct same-name, same-type property assignments. */
+/**
+ * [MappingRule] for direct same-name property assignments: the same type, or a non-null source
+ * into the nullable form of its type (roadmap #44).
+ */
 class DirectMatchRule : MappingRule {
 
     override fun tryResolve(
@@ -16,7 +20,7 @@ class DirectMatchRule : MappingRule {
 
         val source = ctx.sourceProps[target.name] ?: return null
 
-        if (source.type.ksType != target.type.ksType) {
+        if (!isAssignableAsIs(source.type, target.type)) {
             ctx.logger.detailedTypeMismatch(
                 sourceType = ctx.sourceTypeName,
                 targetType = ctx.targetTypeName,

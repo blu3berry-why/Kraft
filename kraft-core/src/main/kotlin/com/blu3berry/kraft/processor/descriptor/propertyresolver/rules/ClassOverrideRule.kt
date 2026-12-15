@@ -5,6 +5,7 @@ import com.blu3berry.kraft.model.PropertyInfo
 import com.blu3berry.kraft.model.descriptor.PropertyMappingStrategy
 import com.blu3berry.kraft.processor.descriptor.propertyresolver.MappingRule
 import com.blu3berry.kraft.processor.util.detailedTypeMismatch
+import com.blu3berry.kraft.processor.util.isAssignableAsIs
 import com.blu3berry.kraft.processor.util.invalidMapFieldOverride
 
 class ClassOverrideRule : MappingRule {
@@ -35,7 +36,7 @@ class ClassOverrideRule : MappingRule {
         ctx: MappingContext
     ): PropertyMappingStrategy? {
 
-        if (source.type.ksType != target.type.ksType) {
+        if (!isAssignableAsIs(source.type, target.type)) {
             ctx.logger.detailedTypeMismatch(
                 ctx.sourceTypeName,
                 ctx.targetTypeName,

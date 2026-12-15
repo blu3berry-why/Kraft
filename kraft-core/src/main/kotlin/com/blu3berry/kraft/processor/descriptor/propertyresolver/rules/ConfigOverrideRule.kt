@@ -5,6 +5,7 @@ import com.blu3berry.kraft.model.PropertyInfo
 import com.blu3berry.kraft.model.descriptor.PropertyMappingStrategy
 import com.blu3berry.kraft.processor.descriptor.propertyresolver.MappingRule
 import com.blu3berry.kraft.processor.util.detailedTypeMismatch
+import com.blu3berry.kraft.processor.util.isAssignableAsIs
 import com.blu3berry.kraft.processor.diagnostics.KraftDiagnostic
 import com.blu3berry.kraft.processor.diagnostics.report
 
@@ -27,7 +28,7 @@ class ConfigOverrideRule : MappingRule {
             return null
         }
 
-        return if (sourceProp.type.ksType == target.type.ksType) {
+        return if (isAssignableAsIs(sourceProp.type, target.type)) {
             PropertyMappingStrategy.Renamed(
                 targetProperty = target,
                 sourceProperty = sourceProp

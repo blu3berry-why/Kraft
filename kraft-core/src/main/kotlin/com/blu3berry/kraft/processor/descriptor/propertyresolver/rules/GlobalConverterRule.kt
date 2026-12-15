@@ -9,6 +9,7 @@ import com.blu3berry.kraft.model.scan.ConverterEntry
 import com.blu3berry.kraft.model.scan.ConverterTypeKey
 import com.blu3berry.kraft.processor.descriptor.propertyresolver.LeafOperationResolver
 import com.blu3berry.kraft.processor.descriptor.propertyresolver.MappingRule
+import com.blu3berry.kraft.processor.util.isAssignableAsIs
 
 /**
  * Resolves a target property to a `@KraftConverter` extension function when the
@@ -58,6 +59,27 @@ class GlobalConverterRule : MappingRule {
         val key = LeafOperationResolver.converterKey(source.type, target.type) ?: return null
         val entry = ctx.globalConverters.lookup(key)
             ?: return findNullableLift(effectiveSourceName, source, key, ctx)
+                ?: findNullableTargetWidening(effectiveSourceName, source, target, key, ctx)
+        return GlobalMatch(effectiveSourceName, source, entry)
+    }
+
+    /**
+     * Nullable-target widening (#44): for `X → Y?` with only the non-null bridge `X → Y`
+     * registered, call the bridge as is. Kotlin accepts its `Y` where a `Y?` is expected, so no
+     * safe call is needed. The element lookups already match on the non-null key the same way.
+     * Not for a same-type pair (`String → String?`): that is a plain assignment for
+     * [DirectMatchRule], unless a converter is registered for the exact pair.
+     */
+    private fun findNullableTargetWidening(
+        effectiveSourceName: String,
+        source: PropertyInfo,
+        target: PropertyInfo,
+        key: ConverterTypeKey,
+        ctx: MappingContext
+    ): GlobalMatch? {
+        if (key.sourceNullable || !key.targetNullable) return null
+        if (isAssignableAsIs(source.type, target.type)) return null
+        val entry = ctx.globalConverters.lookup(key.copy(targetNullable = false)) ?: return null
         return GlobalMatch(effectiveSourceName, source, entry)
     }
 

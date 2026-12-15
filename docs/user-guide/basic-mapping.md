@@ -108,6 +108,10 @@ public fun PersonSource.toPersonDto(): PersonDto = PersonDto(
 )
 ```
 
+### Non-null source into a nullable target
+
+As in Kotlin, a non-null source property fills a nullable target of the same type: `name: String` into `name: String?` is assigned directly. The same holds for a collection, an enum mapper and a `@KraftConverter` registered for the non-null pair, which are called without a safe call. A nullable source into a non-null target is still an error ([KRAFT-E005](errors.md#kraft-e005)).
+
 ### Nullable properties without a default
 
 A nullable target property with no matching source property and no default gets `null`:
