@@ -3,6 +3,8 @@ package com.blu3berry.kraft.processor.report
 import com.google.devtools.ksp.processing.CodeGenerator
 import com.google.devtools.ksp.processing.Dependencies
 import com.blu3berry.kraft.model.descriptor.EnumMappingDescriptor
+import com.blu3berry.kraft.model.descriptor.MapperDescriptor
+import com.blu3berry.kraft.model.descriptor.TargetPolicies
 import com.blu3berry.kraft.model.scan.ConverterEntry
 import com.blu3berry.kraft.model.scan.ConverterOrigin
 import com.blu3berry.kraft.model.scan.ConverterTypeKey
@@ -22,6 +24,8 @@ class KraftReportCollector(private val moduleId: String?) {
     private val enumPairs = sortedMapOf<Pair<String, String>, ReportEnumPair>(pairOrder())
     private val sides = sortedMapOf<String, ReportSide>()
     private val aliases = sortedMapOf<Pair<String, String>, ReportAlias>(pairOrder())
+    private val mappers = sortedMapOf<Pair<String, String>, ReportMapper>(pairOrder())
+    private var policies: ReportPolicies? = null
     private var written = false
 
     /** Records each converter in [entries]. [moduleIdOf] names a classpath delegate's producing module. */
@@ -95,12 +99,27 @@ class KraftReportCollector(private val moduleId: String?) {
         }
     }
 
+    /** Records the target policies in effect. Not called when an option value was invalid. */
+    fun setPolicies(policies: TargetPolicies) {
+        this.policies = ReportPolicies(policies.unmappedTargets.name, policies.nullCollections.name)
+    }
+
+    /** Records the target coverage of each generated mapper in [descriptors]. */
+    fun addMappers(descriptors: List<MapperDescriptor>) {
+        for (descriptor in descriptors) {
+            val key = descriptor.id.sourceQualifiedName to descriptor.id.targetQualifiedName
+            if (key !in mappers) mappers[key] = MapperCoverage.of(descriptor)
+        }
+    }
+
     fun build(): KraftReport = KraftReport(
         moduleId = moduleId,
         converters = converters.values.toList(),
         enumPairs = enumPairs.values.toList(),
         sides = sides.values.toList(),
         sideAliases = aliases.values.toList(),
+        policies = policies,
+        mappers = mappers.values.toList(),
     )
 
     /**

@@ -4,7 +4,9 @@ The `kraft.report` option makes the processor write a JSON file describing what 
 
 - every converter it can call, and where each one came from;
 - the enum pairs it generates mappers for;
-- the configured sides and the alias functions it emitted.
+- the configured sides and the alias functions it emitted;
+- the [target policies](target-policies.md) in effect;
+- for every generated mapper, where each target property gets its value from.
 
 Use it when you need to know whether Kraft is seeing a converter, most often one declared in another module, without reading generated code or bisecting the build.
 
@@ -106,9 +108,28 @@ The report is written at the end of processing, including when processing fails 
       "side": "Domain",
       "mapper": "app.OrderMapper"
     }
+  ],
+  "policies": {
+    "unmappedTargets": "WARN",
+    "nullCollections": "EMPTY"
+  },
+  "mappers": [
+    {
+      "source": "app.dto.OrderDto",
+      "target": "app.domain.Order",
+      "declaredBy": "app.OrderMapper",
+      "properties": [
+        { "target": "id", "from": "property", "source": "id" },
+        { "target": "total", "from": "converter", "source": "total", "function": "app.toCents" },
+        { "target": "lines", "from": "container", "source": "lines" },
+        { "target": "note", "from": "default" }
+      ]
+    }
   ]
 }
 ```
+
+(Shown with each property on one line for brevity; the file puts every value on its own line.)
 
 ## Reference
 
@@ -120,6 +141,8 @@ The report is written at the end of processing, including when processing fails 
 | `enumPairs` | Every enum mapper Kraft generates, sorted by `source`, `target`. |
 | `sides` | The configured [sides](side-aliases.md), sorted by `slot`. |
 | `sideAliases` | Every alias function Kraft emitted, sorted by `receiver`, `alias`. |
+| `policies` | The [target policies](target-policies.md) in effect, defaults included. `null` only when an option value was invalid ([KRAFT-E074](errors.md#kraft-e074)). |
+| `mappers` | Every generated class mapper with its target coverage, sorted by `source`, `target`. |
 
 ### converters
 
@@ -150,11 +173,46 @@ Each enum pair is also a `synthetic` entry in `converters`, which is how other m
 
 `sides` repeats the effective `kraft.side.<slot>.*` options, with the defaults filled in. `sideAliases` lists the `fun <receiver>.<alias>(): <target>` functions Kraft generated. `mapper` is the declaration that produced each alias. A side with `emitMode = FULL_NAME_ONLY`, or a mapper with `aliasEmitMode = FULL_NAME_ONLY`, produces no aliases.
 
+### policies
+
+| Field | Content |
+|---|---|
+| `unmappedTargets` | `IGNORE`, `WARN` or `STRICT`: the [`unmappedTargets`](target-policies.md#unmappedtargets) policy. |
+| `nullCollections` | `EMPTY` or `ERROR`: the [`nullCollections`](target-policies.md#nullcollections) policy. |
+
+### mappers
+
+One entry per class mapper Kraft generated in this compilation, including reverse mappers and nested mappers it generated implicitly. A mapper that failed with an error is not listed; the error is in the build log.
+
+| Field | Content |
+|---|---|
+| `source`, `target` | Qualified names of the mapper's source and target classes. |
+| `declaredBy` | The `@MapConfig` object, or the class carrying `@MapFrom` / `@MapTo`. A reverse mapper names the same declaration as its forward mapper. `null` for a nested mapper Kraft generated implicitly. |
+| `properties` | One entry per target constructor property, in declaration order. |
+
+Each property entry has `target` (the property name), `from`, and, when they apply, `source` (the source property read) and `function` (the converter function or `@MapConstant` member called):
+
+| `from` | The value comes from |
+|---|---|
+| `property` | The same-named source property, as is. |
+| `renamed` | A renamed source property (`@MapField`, `@FieldMapping`). |
+| `nested` | A nested mapper call on a source property. |
+| `value-class` | A value class wrapped or unwrapped from a source property. |
+| `container` | A collection, array or map mapped element by element. |
+| `converter` | A `@MapUsing` or `@KraftConverter` function. `source` is absent for a whole-source `@MapUsing`. |
+| `constant` | A [`@MapConstant`](constant-values.md) member. |
+| `default` | Nothing: no source was found, so the constructor's default value is used. |
+| `null` | Nothing: no source was found, so Kraft passes `null` (see [KRAFT-W009](errors.md#kraft-w009)). |
+| `ignored` | Nothing, on purpose: `@MapIgnore` or `@MapIgnoreField`, so the default is used. |
+
+`default` and `null` are exactly the properties that [`unmappedTargets = WARN`](target-policies.md#unmappedtargets) warns about and `STRICT` rejects, so this section is a quick way to see what turning the policy up would report.
+
 ## Stability
 
-The file is deterministic: the same build writes the same bytes, so you can commit it or diff two builds. New information is added as new top-level keys, and the next one planned is a per-mapper coverage section. Tools that read the report should ignore keys they don't know. `schemaVersion` changes only when an existing key changes meaning or shape.
+The file is deterministic: the same build writes the same bytes, so you can commit it or diff two builds. New information is added as new top-level keys, as `policies` and `mappers` were. Tools that read the report should ignore keys they don't know. `schemaVersion` changes only when an existing key changes meaning or shape.
 
 ## Related
 
 - The [KRAFT-E005](errors.md#kraft-e005) type-mismatch error lists the converters that touch the failing property's types, so you often don't need the full report.
 - [KSP Options](ksp-options.md#kraftreport) lists every option.
+- [Target Policies](target-policies.md) explains `unmappedTargets` and `nullCollections`.

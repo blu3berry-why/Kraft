@@ -11,6 +11,7 @@ import com.blu3berry.kraft.model.descriptor.ConverterDescriptor
 import com.blu3berry.kraft.model.descriptor.MapperDescriptor
 import com.blu3berry.kraft.model.descriptor.NestedMappingDescriptor
 import com.blu3berry.kraft.model.descriptor.MappingContext
+import com.blu3berry.kraft.model.descriptor.TargetPolicies
 import com.blu3berry.kraft.model.descriptor.PropertyMappingStrategy
 import com.blu3berry.kraft.model.scan.ConfigObjectScanResult
 import com.blu3berry.kraft.model.scan.GlobalConverterRegistry
@@ -32,7 +33,8 @@ class ReverseDescriptorBuilder(
     private val forwardDescriptor: MapperDescriptor,
     private val configObjects: List<ConfigObjectScanResult>,
     private val errorNode: KSNode,
-    private val globalConverters: GlobalConverterRegistry = GlobalConverterRegistry.EMPTY
+    private val globalConverters: GlobalConverterRegistry = GlobalConverterRegistry.EMPTY,
+    private val policies: TargetPolicies = TargetPolicies.DEFAULT
 ) {
 
     fun build(): MapperDescriptor? {
@@ -130,7 +132,8 @@ class ReverseDescriptorBuilder(
             targetTypeName = newTargetTypeName,
             // The @MapConfig object for a config reverse, the @MapFrom / @MapTo class otherwise.
             mappingDeclaration = errorNode as? KSAnnotated,
-            constants = reverseConstants
+            constants = reverseConstants,
+            policies = policies
         )
     }
 

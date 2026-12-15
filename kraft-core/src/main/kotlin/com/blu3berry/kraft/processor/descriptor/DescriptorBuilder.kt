@@ -1,5 +1,6 @@
 package com.blu3berry.kraft.processor.descriptor
 
+import com.blu3berry.kraft.model.descriptor.TargetPolicies
 import com.google.devtools.ksp.processing.KSPLogger
 import com.google.devtools.ksp.symbol.KSClassDeclaration
 import com.blu3berry.kraft.model.scan.ClassMappingScanResult
@@ -18,7 +19,8 @@ import com.blu3berry.kraft.processor.diagnostics.report
 
 /** Top-level orchestrator that converts scan results into a list of [MapperDescriptor], resolving implicit nested dependencies via DFS. */
 class DescriptorBuilder(
-    private val logger: KSPLogger
+    private val logger: KSPLogger,
+    private val policies: TargetPolicies = TargetPolicies.DEFAULT
 ) {
 
     fun build(
@@ -49,6 +51,7 @@ class DescriptorBuilder(
             available = builtDescriptors.keys + enumBackedIds,
             configMappings = configMappings,
             globalConverters = globalConverters.silent(),
+            policies = policies,
         )
         return builtDescriptors.values.map { dropUnavailableShadows(it, shadowNestedCheck) }
     }
@@ -80,15 +83,17 @@ class DescriptorBuilder(
     /**
      * Side-effect-free "could this nested mapper exist?" check for `KRAFT-W001` shadows.
      * Mirrors [resolveImplicit] (including its dependencies, recursively) with a
-     * [MutedKspLogger], a silent converter registry, and no registration. A cycle counts as
-     * unavailable, because the real build reports it as an error.
+     * [MutedKspLogger], a silent converter registry, the build's target policies, and no
+     * registration. A cycle counts as unavailable, because the real build reports it as an error.
      */
     private class ShadowNestedCheck(
         private val available: Set<MapperId>,
         private val configMappings: List<ConfigObjectScanResult>,
         private val globalConverters: GlobalConverterRegistry,
+        policies: TargetPolicies,
     ) {
-        private val mutedBuilder = DescriptorBuilder(MutedKspLogger)
+        // Same policies as the real build, so a nested mapper the policy rejects is unavailable here too.
+        private val mutedBuilder = DescriptorBuilder(MutedKspLogger, policies)
         private val verdicts = mutableMapOf<MapperId, Boolean>()
 
         fun isAvailable(nested: NestedMappingDescriptor): Boolean =
@@ -139,7 +144,7 @@ class DescriptorBuilder(
                 it.sourceType.declaration == mapping.sourceType &&
                     it.targetType.declaration == mapping.targetType
             }
-            ClassDescriptorBuilder(logger, mapping, configsForThis, enumsForThis, globalConverters)
+            ClassDescriptorBuilder(logger, mapping, configsForThis, enumsForThis, globalConverters, policies)
                 .build()
                 ?.let { builtDescriptors[it.id] = it }
         }
@@ -167,7 +172,8 @@ class DescriptorBuilder(
                 logger = logger,
                 config = config,
                 enumMappings = enumsForThis,
-                globalConverters = globalConverters
+                globalConverters = globalConverters,
+                policies = policies
             ).build()
                 ?.let {
                     val existing = builtDescriptors[it.id]
@@ -261,7 +267,7 @@ class DescriptorBuilder(
         )
         if (reverseId in builtDescriptors) return
 
-        ReverseDescriptorBuilder(logger, forwardDescriptor, configs, errorNode, globalConverters)
+        ReverseDescriptorBuilder(logger, forwardDescriptor, configs, errorNode, globalConverters, policies)
             .build()
             ?.let { builtDescriptors[it.id] = it }
     }
@@ -388,14 +394,16 @@ class DescriptorBuilder(
             sourceType = source,
             targetType = target,
             annotatedClass = target,
-            propertyScanResults = emptyList()
+            propertyScanResults = emptyList(),
+            implicit = true
         )
         return ClassDescriptorBuilder(
             logger = logger,
             mapping = syntheticMapping,
             configObjects = configsForThis,
             enumMappings = emptyList(),
-            globalConverters = globalConverters
+            globalConverters = globalConverters,
+            policies = policies
         ).build()
     }
 

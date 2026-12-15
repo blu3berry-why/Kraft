@@ -33,6 +33,8 @@ import com.blu3berry.kraft.model.scan.MapNestedAnnotation
  *                             A `@Suppress` on it silences suppressible per-property warnings
  *                             such as `KRAFT-W009`. Null when the context is built by hand.
  * @param constants            `@MapConstant` members that apply to this direction.
+ * @param policies             The project-wide target policies (`kraft.unmappedTargets`,
+ *                             `kraft.nullCollections`) in effect for this mapper.
  */
 data class MappingContext(
     val logger: KSPLogger,
@@ -47,5 +49,6 @@ data class MappingContext(
     val sourceTypeName: String,
     val targetTypeName: String,
     val mappingDeclaration: KSAnnotated? = null,
-    val constants: List<ConstantDescriptor> = emptyList()
+    val constants: List<ConstantDescriptor> = emptyList(),
+    val policies: TargetPolicies = TargetPolicies.DEFAULT
 )

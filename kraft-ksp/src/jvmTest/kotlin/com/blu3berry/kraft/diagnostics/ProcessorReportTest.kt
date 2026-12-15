@@ -109,7 +109,10 @@ class ProcessorReportTest {
         val report = compiledReport(SIMPLE_MAPPER, REPORT_ON + ("kraft.moduleId" to ":app"))
 
         assertThat(report).isEqualTo(
-            """{"schemaVersion":1,"moduleId":":app","converters":[],"enumPairs":[],"sides":[],"sideAliases":[]}"""
+            """{"schemaVersion":1,"moduleId":":app","converters":[],"enumPairs":[],"sides":[],"sideAliases":[],""" +
+                """"policies":{"unmappedTargets":"IGNORE","nullCollections":"EMPTY"},""" +
+                """"mappers":[{"source":"app.A","target":"app.B","declaredBy":"app.B",""" +
+                """"properties":[{"target":"x","from":"property","source":"x"}]}]}"""
         )
     }
 

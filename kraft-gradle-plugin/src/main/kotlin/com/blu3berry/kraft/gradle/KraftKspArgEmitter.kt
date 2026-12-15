@@ -41,6 +41,12 @@ internal object KraftKspArgEmitter {
                 extension.report.orNull?.let {
                     emitArg(project, ksp, "kraft.report", it.toString())
                 }
+                extension.unmappedTargets.orNull?.let {
+                    emitArg(project, ksp, "kraft.unmappedTargets", it.name)
+                }
+                extension.nullCollections.orNull?.let {
+                    emitArg(project, ksp, "kraft.nullCollections", it.name)
+                }
                 emitSides(project, ksp, extension)
             }
         }

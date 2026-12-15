@@ -128,9 +128,14 @@ sealed interface PropertyMappingStrategy {
     /**
      * Target property is ignored — left to its default value.
      * No argument is emitted for this property in the constructor call.
+     *
+     * @property byFallback True when nothing mapped the property and Kraft fell back to its
+     *                      default; false when an ignore rule (`@MapIgnore`, `@MapIgnoreField`)
+     *                      asked for it. Only read by the `kraft.report` coverage section.
      */
     data class Ignored(
-        override val targetProperty: PropertyInfo
+        override val targetProperty: PropertyInfo,
+        val byFallback: Boolean = false
     ) : PropertyMappingStrategy
 }
 
