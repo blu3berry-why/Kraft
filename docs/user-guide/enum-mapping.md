@@ -40,7 +40,10 @@ When all four conditions hold the parent mapper compiles without any
 `@MapEnum` declaration, and the auto-derived mapper is also published as a
 `@KraftConverterDelegate` so downstream modules can import it. If the
 parent has `@MapReverse`, both directions auto-derive when the by-name
-pairing also succeeds in reverse.
+pairing also succeeds in reverse. A nullable target works forward only:
+for `Status` into `StatusDto?`, the reverse source is `StatusDto?`, which
+auto-derivation rejects. Make that property non-null, or declare
+`@MapEnum` for the reverse pair.
 
 If any of the conditions does not hold (cross-module pair, mismatched
 entry names, a nullable source property, custom `fieldMappings`), declare
