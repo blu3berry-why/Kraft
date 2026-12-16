@@ -113,8 +113,9 @@ jobs:
           }
 
       - name: Save TestKit cache
-        if: always() && github.ref == 'refs/heads/main'
-        # A job that failed before the tests ran has no TestKit home to save.
+        # Only a green job: a key is never overwritten, so a leg that failed on HTTP 429
+        # would save a near-empty home that every later run restores (2026-12-16: 0 MB).
+        if: success() && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
@@ -200,8 +201,9 @@ jobs:
           -Pkraft.test.agpVersion=${{ matrix.agp }}
 
       - name: Save TestKit cache
-        if: always() && github.ref == 'refs/heads/main'
-        # A job that failed before the tests ran has no TestKit home to save.
+        # Only a green job: a key is never overwritten, so a leg that failed on HTTP 429
+        # would save a near-empty home that every later run restores (2026-12-16: 0 MB).
+        if: success() && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
@@ -276,8 +278,9 @@ jobs:
           -PkraftExcludeTags=${{ matrix.excludeTags }}
 
       - name: Save TestKit cache
-        if: always() && github.ref == 'refs/heads/main'
-        # A job that failed before the tests ran has no TestKit home to save.
+        # Only a green job: a key is never overwritten, so a leg that failed on HTTP 429
+        # would save a near-empty home that every later run restores (2026-12-16: 0 MB).
+        if: success() && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
@@ -343,8 +346,9 @@ jobs:
           -PkraftExcludeTags=android
 
       - name: Save TestKit cache
-        if: always() && github.ref == 'refs/heads/main'
-        # A job that failed before the tests ran has no TestKit home to save.
+        # Only a green job: a key is never overwritten, so a leg that failed on HTTP 429
+        # would save a near-empty home that every later run restores (2026-12-16: 0 MB).
+        if: success() && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
@@ -429,8 +433,9 @@ jobs:
           -Pkraft.test.agpVersion=8.13.2
 
       - name: Save TestKit cache
-        if: always() && github.ref == 'refs/heads/main'
-        # A job that failed before the tests ran has no TestKit home to save.
+        # Only a green job: a key is never overwritten, so a leg that failed on HTTP 429
+        # would save a near-empty home that every later run restores (2026-12-16: 0 MB).
+        if: success() && github.ref == 'refs/heads/main'
         continue-on-error: true
         uses: actions/cache/save@v6
         with:
