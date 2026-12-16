@@ -53,6 +53,10 @@ markdown_extensions:
 validation:
   anchors: warn
 
+# Drafts stay off the site until published (see docs/announcements/0.15.md).
+exclude_docs: |
+  announcements/
+
 nav:
   - Home: index.md
   - Roadmap: ROADMAP.md
