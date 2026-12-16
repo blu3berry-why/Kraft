@@ -23,6 +23,9 @@ class IncrementalProcessingFunctionalTest {
     private val libsRepo = File(System.getProperty("kraft.test.libsRepo"))
     private val gradleVersion: String? = System.getProperty("kraft.test.gradleVersion")
 
+    /** The TestKit home CI caches; see [KraftGradlePluginFunctionalTest]. Unset locally. */
+    private val testKitDir: String? = System.getProperty("kraft.test.testKitDir")
+
     @TempDir
     lateinit var projectDir: File
 
@@ -30,6 +33,7 @@ class IncrementalProcessingFunctionalTest {
         .withProjectDir(projectDir)
         .withArguments(*arguments, "--stacktrace")
         .let { if (gradleVersion.isNullOrBlank()) it else it.withGradleVersion(gradleVersion) }
+        .let { if (testKitDir.isNullOrBlank()) it else it.withTestKitDir(File(testKitDir)) }
 
     private fun writeSettings() {
         File(projectDir, "settings.gradle.kts").writeText(
