@@ -14,6 +14,7 @@ import com.blu3berry.kraft.processor.codegen.MapperGeneratorProvider
 import com.blu3berry.kraft.processor.codegen.generator.DelegateRegistryGenerator
 import com.blu3berry.kraft.processor.codegen.generator.EnumMapperGenerator
 import com.blu3berry.kraft.processor.codegen.generator.ExtensionMapperGenerator
+import com.blu3berry.kraft.processor.codegen.generator.MapperDependencies
 import com.blu3berry.kraft.processor.codegen.generator.enumMappingsToConverterEntries
 import com.blu3berry.kraft.processor.codegen.generator.mergeWithEnumAmbiguityCheck
 import com.blu3berry.kraft.processor.descriptor.DescriptorBuilder
@@ -132,7 +133,7 @@ class AutoMapperProcessor(
         enumGenerator?.generate(enumMappings, codeGenerator)
 
         val generator = loadMapperGenerator(generatorEnv)
-        for (descriptor in descriptors) {
+        for (descriptor in MapperDependencies.withNestedOrigins(descriptors)) {
             generator.generate(descriptor, codeGenerator)
         }
 

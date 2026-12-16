@@ -3,6 +3,7 @@ package com.blu3berry.kraft.model.descriptor
 import com.blu3berry.kraft.config.AliasEmitMode
 import com.blu3berry.kraft.model.MapperId
 import com.blu3berry.kraft.model.TypeInfo
+import com.google.devtools.ksp.symbol.KSFile
 
 /**
  * The central intermediate representation (IR) for a single source→target mapper.
@@ -19,6 +20,10 @@ import com.blu3berry.kraft.model.TypeInfo
  * @param enumMappings           Enum-to-enum mapping descriptors for this mapper.
  * @param converters             `@MapUsing` converter descriptors scanned from the config object.
  * @param aliasEmitMode          Per-mapper alias-emission override from [MapConfig.aliasEmitMode].
+ * @param nestedOriginatingFiles Files that declare the nested mappers this mapper calls, transitively
+ *                               (their config objects, classes and converters). Set by the processor
+ *                               after all descriptors are built, so an incremental rerun of this
+ *                               mapper also rescans them (roadmap #46).
  */
 data class MapperDescriptor(
     val id: MapperId,
@@ -30,6 +35,7 @@ data class MapperDescriptor(
     val enumMappings: List<EnumMappingDescriptor> = emptyList(),
     val converters: List<ConverterDescriptor> = emptyList(),
     val aliasEmitMode: AliasEmitMode = AliasEmitMode.INHERIT,
+    val nestedOriginatingFiles: List<KSFile> = emptyList(),
 ) {
 
     /**
