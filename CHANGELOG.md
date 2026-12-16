@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.15.0](https://github.com/blu3berry-why/Kraft/compare/0.14.1...0.15.0) (2026-12-16)
+
+
+### Features
+
+* **diagnostics:** add kraft.report and list known converters in KRAFT-E005 ([#152](https://github.com/blu3berry-why/Kraft/issues/152)) ([a9bbfd9](https://github.com/blu3berry-why/Kraft/commit/a9bbfd92617d24a516d2eb8ba94d2d5ff53036b2))
+* unmappedTargets and nullCollections target policies (roadmap [#34](https://github.com/blu3berry-why/Kraft/issues/34), [#3](https://github.com/blu3berry-why/Kraft/issues/3)) ([#157](https://github.com/blu3berry-why/Kraft/issues/157)) ([78a6345](https://github.com/blu3berry-why/Kraft/commit/78a634550de84dc83b828d79a6d095a20d0a9947))
+
+
+### Bug Fixes
+
+* map a non-null source into a nullable target (roadmap [#44](https://github.com/blu3berry-why/Kraft/issues/44)) ([#160](https://github.com/blu3berry-why/Kraft/issues/160)) ([a76e3b6](https://github.com/blu3berry-why/Kraft/commit/a76e3b6498640c09b5edd0726cccea2dac5069a4))
+* nullable collection of value classes falls back to empty (roadmap [#45](https://github.com/blu3berry-why/Kraft/issues/45)) ([#156](https://github.com/blu3berry-why/Kraft/issues/156)) ([7d8b0c8](https://github.com/blu3berry-why/Kraft/commit/7d8b0c83661c548b32f2960d2b5105df843dea68))
+* regenerate mappers when a contributing file changes (roadmap [#46](https://github.com/blu3berry-why/Kraft/issues/46)) ([#162](https://github.com/blu3berry-why/Kraft/issues/162)) ([b3eda39](https://github.com/blu3berry-why/Kraft/commit/b3eda39e1d94c24110bb6fcf0406697f017b6147))
+
 ## [0.14.1](https://github.com/blu3berry-why/Kraft/compare/0.14.0...0.14.1) (2026-11-25)
 
 
