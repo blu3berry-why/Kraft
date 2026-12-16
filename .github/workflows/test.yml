@@ -15,6 +15,13 @@ permissions:
   checks: write
   contents: read
 
+# Fixed TestKit home for the plugin functional tests (see kraft-gradle-plugin/build.gradle.kts).
+# Its dependency cache and Gradle distributions are cached per job/leg below, so the generated
+# builds stop re-downloading Kotlin/KSP/AGP from Maven Central on every run: parallel legs
+# doing that got HTTP 429 (Too Many Requests) and failed the release PR on 2026-12-14.
+env:
+  KRAFT_TESTKIT_DIR: /home/runner/.kraft-testkit
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -35,6 +42,18 @@ jobs:
       # Writes only on main (default), so PR runs read without thrashing quota.
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      # Read on every run; written only on main (step below), like the Gradle cache above.
+      - name: Restore TestKit cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
+          restore-keys: testkit-${{ github.job }}-
 
       - name: Run detekt
         run: ./gradlew detekt --continue
@@ -93,6 +112,19 @@ jobs:
             exit 1
           }
 
+      - name: Save TestKit cache
+        if: always() && github.ref == 'refs/heads/main'
+        # A job that failed before the tests ran has no TestKit home to save.
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
+
       - name: Publish test results
         uses: actions/upload-artifact@v7
         if: always()
@@ -149,11 +181,36 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Read on every run; written only on main (step below), like the Gradle cache above.
+      - name: Restore TestKit cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
+          restore-keys: testkit-${{ github.job }}-
+
       - name: Gradle plugin functional tests (KSP ${{ matrix.ksp }})
         run: >-
           ./gradlew :kraft-gradle-plugin:test
           -Pkraft.test.kspVersion=${{ matrix.ksp }}
           -Pkraft.test.agpVersion=${{ matrix.agp }}
+
+      - name: Save TestKit cache
+        if: always() && github.ref == 'refs/heads/main'
+        # A job that failed before the tests ran has no TestKit home to save.
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
 
       - name: Publish test results
         uses: actions/upload-artifact@v7
@@ -200,11 +257,36 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Read on every run; written only on main (step below), like the Gradle cache above.
+      - name: Restore TestKit cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
+          restore-keys: testkit-${{ github.job }}-
+
       - name: Gradle plugin functional tests (Gradle ${{ matrix.gradle }})
         run: >-
           ./gradlew :kraft-gradle-plugin:test
           -Pkraft.test.gradleVersion=${{ matrix.gradle }}
           -PkraftExcludeTags=${{ matrix.excludeTags }}
+
+      - name: Save TestKit cache
+        if: always() && github.ref == 'refs/heads/main'
+        # A job that failed before the tests ran has no TestKit home to save.
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
 
       - name: Publish test results
         uses: actions/upload-artifact@v7
@@ -240,6 +322,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Read on every run; written only on main (step below), like the Gradle cache above.
+      - name: Restore TestKit cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
+          restore-keys: testkit-${{ github.job }}-
+
       - name: Gradle plugin functional tests (newest stack)
         run: >-
           ./gradlew :kraft-gradle-plugin:test
@@ -247,6 +341,19 @@ jobs:
           -Pkraft.test.kspVersion=2.3.9
           -Pkraft.test.gradleVersion=9.6.1
           -PkraftExcludeTags=android
+
+      - name: Save TestKit cache
+        if: always() && github.ref == 'refs/heads/main'
+        # A job that failed before the tests ran has no TestKit home to save.
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
 
       - name: Publish test results
         uses: actions/upload-artifact@v7
@@ -279,6 +386,18 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      # Read on every run; written only on main (step below), like the Gradle cache above.
+      - name: Restore TestKit cache
+        uses: actions/cache/restore@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
+          restore-keys: testkit-${{ github.job }}-
+
       - name: Resolve latest KSP version
         id: ksp
         run: |
@@ -308,6 +427,19 @@ jobs:
           ./gradlew :kraft-gradle-plugin:test
           -Pkraft.test.kspVersion="$KSP_VERSION"
           -Pkraft.test.agpVersion=8.13.2
+
+      - name: Save TestKit cache
+        if: always() && github.ref == 'refs/heads/main'
+        # A job that failed before the tests ran has no TestKit home to save.
+        continue-on-error: true
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            ${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2
+            ${{ env.KRAFT_TESTKIT_DIR }}/wrapper/dists
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/*.lock
+            !${{ env.KRAFT_TESTKIT_DIR }}/caches/modules-2/gc.properties
+          key: testkit-${{ github.job }}-${{ join(matrix.*, '-') }}-${{ hashFiles('gradle/libs.versions.toml', 'kraft-gradle-plugin/src/test/**') }}
 
       - name: Publish test results
         uses: actions/upload-artifact@v7

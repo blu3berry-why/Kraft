@@ -64,10 +64,18 @@ class KraftGradlePluginFunctionalTest {
      */
     private val gradleVersion: String? = System.getProperty("kraft.test.gradleVersion")
 
+    /**
+     * Set from CI to a fixed TestKit home that the workflow caches, so the generated builds
+     * stop re-downloading Kotlin/KSP/AGP from Maven Central on every leg (HTTP 429 when many
+     * legs run at once). Unset locally, where TestKit uses its default temp-dir home.
+     */
+    private val testKitDir: String? = System.getProperty("kraft.test.testKitDir")
+
     private fun runner(vararg arguments: String): GradleRunner = GradleRunner.create()
         .withProjectDir(projectDir)
         .withArguments(*arguments, "--stacktrace")
         .let { if (gradleVersion.isNullOrBlank()) it else it.withGradleVersion(gradleVersion) }
+        .let { if (testKitDir.isNullOrBlank()) it else it.withTestKitDir(File(testKitDir)) }
 
     @Test
     fun `wires dependencies, sources, task deps and moduleId on a KMP module`() {

@@ -109,6 +109,10 @@ tasks.withType<Test>().configureEach {
     (findProperty("kraft.test.gradleVersion") as? String)?.takeIf { it.isNotBlank() }?.let {
         systemProperty("kraft.test.gradleVersion", it)
     }
+    // CI points this at a cached TestKit home (see .github/workflows/test.yml); unset locally.
+    providers.environmentVariable("KRAFT_TESTKIT_DIR").orNull?.takeIf { it.isNotBlank() }?.let {
+        systemProperty("kraft.test.testKitDir", it)
+    }
     systemProperty("kraft.test.compileSdk", catalog.findVersion("android-compileSdk").get().requiredVersion)
     systemProperty("kraft.test.pluginVersion", version.toString())
     systemProperty("kraft.test.repo", testRepoDir.get().asFile.absolutePath)
