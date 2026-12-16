@@ -16,7 +16,10 @@ import com.blu3berry.kraft.model.descriptor.converterDescriptors
  * every file whose content can change the mapper must be listed:
  * - the `@MapConfig` object (or the `@MapFrom` / `@MapTo` class),
  * - the source and target classes, and the in-module supertypes they inherit properties from,
- * - every converter function the mapper calls (`@MapUsing`, `@KraftConverter`, element-wise).
+ * - every converter function the mapper calls (`@MapUsing`, `@KraftConverter`, element-wise),
+ * - the same files of every nested mapper it calls, transitively ([withNestedOrigins]). A
+ *   rerun scans only these files for annotations, so a nested mapper's `@MapConfig` left out
+ *   of them would be rebuilt without its rules.
  *
  * That list cannot cover the converters and mappers the module has *not yet* declared. A
  * property whose types differ is resolved against the module-wide set of converters, nested
@@ -47,7 +50,26 @@ internal object MapperDependencies {
                 }
             }
         converters.forEach { converter -> converter.function?.containingFile?.let(files::add) }
+        files += descriptor.nestedOriginatingFiles
         return files.toList()
+    }
+
+    /** Copies each descriptor with the originating files of the nested mappers it reaches. */
+    fun withNestedOrigins(descriptors: List<MapperDescriptor>): List<MapperDescriptor> {
+        val byId = descriptors.associateBy { it.id }
+        return descriptors.map { descriptor ->
+            val files = linkedSetOf<KSFile>()
+            val seen = mutableSetOf(descriptor.id)
+            val pending = ArrayDeque(descriptor.nestedDependencies)
+            while (pending.isNotEmpty()) {
+                val id = pending.removeFirst()
+                if (!seen.add(id)) continue
+                val child = byId[id] ?: continue
+                files += originatingFiles(child)
+                pending += child.nestedDependencies
+            }
+            if (files.isEmpty()) descriptor else descriptor.copy(nestedOriginatingFiles = files.toList())
+        }
     }
 
     /** True when a converter or mapper declared anywhere in the module can change this mapper. */

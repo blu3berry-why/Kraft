@@ -309,4 +309,62 @@ class IncrementalProcessingFunctionalTest {
         module.rebuild()
         assertThat(module.generated(mapper)).contains("asTimestampText(")
     }
+
+    /**
+     * A parent mapper that calls a nested mapper is aggregating, so any new file reruns it.
+     * The nested mapper's own `@MapConfig` (with a `@MapConstant`) sits in a file the parent
+     * never names; the rerun must still see it, or the child is rebuilt without the constant.
+     */
+    @ParameterizedTest
+    @EnumSource(IncrementalModule::class)
+    fun `incremental build keeps a nested mapper's constant when an unrelated file is added`(
+        module: IncrementalModule
+    ) {
+        writeIncrementalBuild(module)
+        module.writeMapConfig("com.example.model.Parent", "com.example.model.ParentDto")
+        // Separate files: a shared file would make KSP reprocess the child's config anyway.
+        module.write(
+            "com/example/model/Parents.kt",
+            """
+            package com.example.model
+            data class Parent(val child: Child)
+            data class ParentDto(val child: ChildDto)
+            """
+        )
+        module.write(
+            "com/example/model/Children.kt",
+            """
+            package com.example.model
+            data class Child(val name: String)
+            data class ChildDto(val name: String, val kind: String)
+            """
+        )
+        module.write(
+            "com/example/mapper/ChildMapper.kt",
+            """
+            package com.example.mapper
+            import com.blu3berry.kraft.config.MapConfig
+            import com.blu3berry.kraft.config.MapConstant
+
+            @MapConfig(source = com.example.model.Child::class, target = com.example.model.ChildDto::class)
+            object ChildMapper {
+                @MapConstant val kind = "fixed"
+            }
+            """
+        )
+        val child = "ChildToChildDtoMapper.kt"
+
+        module.rebuild()
+        assertThat(module.generated(child)).contains("ChildMapper.kind")
+
+        module.write(
+            "com/example/other/Unrelated.kt",
+            """
+            package com.example.other
+            class Unrelated
+            """
+        )
+        module.rebuild()
+        assertThat(module.generated(child)).contains("ChildMapper.kind")
+    }
 }
