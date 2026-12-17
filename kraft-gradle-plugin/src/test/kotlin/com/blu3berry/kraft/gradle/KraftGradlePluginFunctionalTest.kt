@@ -12,6 +12,8 @@ import java.io.File
  * the exact wiring the plugin replaces (the boilerplate consumers used to copy);
  * the error paths assert the actionable messages for missing prerequisites.
  */
+// One TestKit fixture (temp dir, runner, probe task) shared by every scenario; splitting it would duplicate it.
+@Suppress("LargeClass")
 class KraftGradlePluginFunctionalTest {
 
     private val kotlinVersion = System.getProperty("kraft.test.kotlinVersion")
@@ -343,6 +345,46 @@ class KraftGradlePluginFunctionalTest {
         // And the DSL values did win.
         assertThat(output).contains("kraft.side.dto.name=Dto")
         assertThat(output).contains("kraft.functionNameFormat=dslFormat")
+    }
+
+    @Test
+    fun `DSL value wins warning is printed once per build across modules`() {
+        writeSettings()
+        File(projectDir, "settings.gradle.kts").appendText("\ninclude(\":a\", \":b\")\n")
+        File(projectDir, "build.gradle.kts").writeText(
+            """
+            plugins {
+                id("org.jetbrains.kotlin.multiplatform") version "$kotlinVersion" apply false
+                id("com.google.devtools.ksp") version "$kspVersion" apply false
+                id("com.blu3berry.kraft") version "$pluginVersion" apply false
+            }
+            """.trimIndent()
+        )
+        for (module in listOf("a", "b")) {
+            File(projectDir, "$module").mkdirs()
+            File(projectDir, "$module/build.gradle.kts").writeText(
+                """
+                plugins {
+                    id("org.jetbrains.kotlin.multiplatform")
+                    id("com.google.devtools.ksp")
+                    id("com.blu3berry.kraft")
+                }
+
+                kotlin {
+                    jvm()
+                    js { nodejs() }
+                }
+
+                ksp { arg("kraft.functionNameFormat", "rawFormat") }
+
+                kraft { functionNameFormat.set("dslFormat") }
+                """.trimIndent()
+            )
+        }
+
+        val output = runner("help").build().output
+
+        assertThat(Regex("the DSL value wins").findAll(output).count()).isEqualTo(1)
     }
 
     private fun writeE2eSources(sourceRoot: String = "src/commonMain/kotlin") {
