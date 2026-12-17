@@ -1,0 +1,44 @@
+# Tasks
+
+> Branch: a feature branch off `main` after the owner answers the open questions in design.md. Test-first: every group writes its failing compile-tests before the code. `kraft-core` has no test source set, so all tests live in `kraft-ksp/src/jvmTest` (package `sealed`). Per-group command: `./gradlew :kraft-ksp:jvmTest --tests '*sealed*'`. Tasks assume the recommended option of every open question; if an answer differs, adjust the named group first.
+
+## 1. Model, scanning and pairing
+
+- [ ] 1.1 Add `SealedMappingDescriptor` and `SealedBranch` (kind `CLASS | OBJECT | ENUM | SEALED`) to `kraft-core/.../model/descriptor`, `KRAFT-E075`, `KRAFT-E076`, `KRAFT-E077` to `KraftDiagnostic` with messages, and an `isSealedMappable` predicate in `MappableTypes.kt`; verify `:kraft-core` compiles
+- [ ] 1.2 Add `SealedMappingScanner` for `@MapConfig` / `@MapFrom` / `@MapTo` pairs where both sides are sealed: pairing per design D3 (explicit `fieldMappings`, then same simple name), branch-kind classification, `E075` / `E077` reporting; wire it into `AutoMapperProcessor` next to the enum scanner
+- [ ] 1.3 Test `SealedPairingTest`: same-name pairing, renamed subtype, unknown `fieldMappings` source (exact `E075` line), unmatched source subtype (exact `E075` lines incl. fix line), extra target subtype silent; verify with `:kraft-ksp:jvmTest --tests '*SealedPairingTest'`
+- [ ] 1.4 Test `SealedUnsupportedShapeTest`: only source sealed, only target sealed, generic sealed pair, object paired with class (exact `E077` lines); a sealed type that is not mapped keeps today's `E015` / `E005` outcome
+
+## 2. Generator
+
+- [ ] 2.1 Add `SealedMapperGeneratorSpi` and its default provider mirroring `EnumMapperGeneratorSpi` / `EnumMapperGeneratorProvider` (`@ExperimentalKraftApi`, same `generatedPackage` / `generatedFunctionName` contract); emit `when (this)` with `is` branches and bare object references, no `else`, honouring visibility, `functionNameFormat` and `aliasEmitMode`
+- [ ] 2.2 Resolve each class-pair branch to its subtype mapper: declared mapper wins, else the implicit nested derivation (design D5); sealed-pair branches call the inner sealed function; enum branches call the enum mapper
+- [ ] 2.3 Add the declaring file and every direct-subtype file of both sealed types to the generated file's `Dependencies` (design D8)
+- [ ] 2.4 Test `SealedGeneratedCodeTest`: class and object subtypes (exact `when` shape), declared subtype mapper wins, nested sealed two-level mapping, inner pairing error reported once, enum subtype branch; verify with `:kraft-ksp:jvmTest --tests '*SealedGeneratedCodeTest'`
+- [ ] 2.5 Test `SealedIncrementalTest`: a subtype added in a second file regenerates the mapper with the new branch (follow the existing incremental-regeneration test from #162)
+
+## 3. Registration as a property mapper
+
+- [ ] 3.1 Register each sealed mapper as a synthetic converter exactly as `enumMappingsToConverterEntries` does for enums, including the `@KraftConverterDelegate` trampoline, so single properties, list/set/array elements and map values resolve through it
+- [ ] 3.2 Test `SealedAsPropertyTest`: single property, `List<Shape>?` into non-null list (exact generated assignment), `Map<String, Shape>`, nullable property, and the unchanged `E005` when no sealed mapper is declared; a sealed type as a `Map` key is refused by the existing `KRAFT-E064` rule
+
+## 4. Reverse mapping
+
+- [ ] 4.1 Extend the reverse descriptor path: invert `fieldMappings`, re-run pairing on the swapped pair, report `KRAFT-E076` before pairing when two source subtypes share a target (design D7)
+- [ ] 4.2 Test `SealedReverseTest`: round-trip config generates both functions, renamed subtype inverted, extra target subtype fails the reverse with `E075`, many-to-one fails with exact `E076` and compiles without `@MapReverse`
+
+## 5. Round-trip suite
+
+- [ ] 5.1 Add sealed fixtures to `integration-tests/kmp-consumer/src/commonMain/.../roundtrip/RoundTripModels.kt`: a two-level sealed pair with a class, an object, a renamed and a nested-sealed subtype, a `@MapReverse` config, and a parent class holding a sealed property and a `List` of the sealed type
+- [ ] 5.2 Extend `RoundTripTest` in `commonTest`: map each subtype forward and assert the forward value, map back and assert equality, and assert a list mixes subtypes correctly (a swapped branch must fail the test); verify with `:integration-tests:kmp-consumer:jvmTest` and `:integration-tests:kmp-consumer:compileKotlinJs`, and the JS test task if the consumer defines one
+
+## 6. Docs
+
+- [ ] 6.1 Add `KRAFT-E075`, `KRAFT-E076`, `KRAFT-E077` entries to `docs/user-guide/errors.md` (cause, example, fix); narrow the `KRAFT-E015` cause text so it no longer says sealed classes cannot be mapped; verify the diagnostic-catalogue test passes
+- [ ] 6.2 Write `docs/user-guide/sealed-mapping.md` (declaration, pairing rules, renames, nested sealed, reverse, as a property type, what is not supported), add it to `mkdocs.yml` nav, and link it from `reverse-mapping.md`, `enum-mapping.md` and `api-first-client-design.md`
+- [ ] 6.3 Add a sealed paragraph to the KDoc of `MapConfig`, `MapFrom`, `MapTo` and `MapReverse`, and to `.claude/skills/kraft-mappers/SKILL.md`
+- [ ] 6.4 Docs sweep: grep `docs/ROADMAP.md`, `docs/user-guide/` and `.claude/skills/kraft-mappers/SKILL.md` for every limitation this change lifts ("sealed", "oneOf", "#30", "not supported", "not yet") and update each hit; set the heading status of "Roadmap: #30" in `docs/ROADMAP.md` to "done in <version> (add-sealed-hierarchy-mapping)", or "partial (<what remains>)" if an open question was answered to defer part of it
+
+## 7. Full gate
+
+- [ ] 7.1 Run `./gradlew detekt :kraft-ksp:jvmTest :kraft-gradle-plugin:test :integration-tests:kmp-consumer:jvmTest :integration-tests:kmp-consumer:compileKotlinJs --continue` and verify it passes with the test tasks actually executed (not UP-TO-DATE / FROM-CACHE)
