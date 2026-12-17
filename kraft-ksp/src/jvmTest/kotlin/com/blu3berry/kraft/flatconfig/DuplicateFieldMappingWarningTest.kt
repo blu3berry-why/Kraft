@@ -105,7 +105,7 @@ class DuplicateFieldMappingWarningTest {
     }
 
     @Test
-    fun `the same rename written twice does not warn when a forward @MapUsing claims its target`() {
+    fun `the same rename written twice is not a duplicate when a forward @MapUsing claims its target`() {
         val result = TestKspRunner.compile(
             SourceFile.kotlin(
                 "Models.kt",
@@ -131,7 +131,10 @@ class DuplicateFieldMappingWarningTest {
         )
 
         assertThat(result.exitCode).isEqualTo(KotlinCompilation.ExitCode.OK)
-        assertThat(result.messages).doesNotContain("KRAFT-W011")
+        // The converter claims the target, so this is not a duplicate; roadmap #49 reports the override instead.
+        assertThat(result.messages).doesNotContain("@FieldMapping rules on")
+        assertThat(result.messages).doesNotContain("times on")
+        assertThat(result.messages).contains("overrides @FieldMapping")
     }
 
     @Test
@@ -200,7 +203,7 @@ class DuplicateFieldMappingWarningTest {
     }
 
     @Test
-    fun `a reverse @MapUsing on the shared source resolves the conflict and does not warn`() {
+    fun `a reverse @MapUsing on the shared source resolves the conflict and is not a duplicate`() {
         val result = TestKspRunner.compile(
             SourceFile.kotlin(
                 "Models.kt",
@@ -229,7 +232,10 @@ class DuplicateFieldMappingWarningTest {
         )
 
         assertThat(result.exitCode).isEqualTo(KotlinCompilation.ExitCode.OK)
-        assertThat(result.messages).doesNotContain("KRAFT-W011")
+        // The converter claims the target, so this is not a duplicate; roadmap #49 reports the override instead.
+        assertThat(result.messages).doesNotContain("@FieldMapping rules on")
+        assertThat(result.messages).doesNotContain("times on")
+        assertThat(result.messages).contains("overrides @FieldMapping")
         // The fix the reverse-mapper warning recommends really is what the reverse mapper uses.
         val reverseMapper = result.sourcesGeneratedBySymbolProcessor
             .single { it.name.startsWith("UserToUserDtoMapper") }.readText()
@@ -237,7 +243,7 @@ class DuplicateFieldMappingWarningTest {
     }
 
     @Test
-    fun `a forward @MapUsing on the target means no rename is used and does not warn`() {
+    fun `a forward @MapUsing on the target means no rename is used and is not a duplicate`() {
         val result = TestKspRunner.compile(
             SourceFile.kotlin(
                 "Models.kt",
@@ -263,7 +269,10 @@ class DuplicateFieldMappingWarningTest {
         )
 
         assertThat(result.exitCode).isEqualTo(KotlinCompilation.ExitCode.OK)
-        assertThat(result.messages).doesNotContain("KRAFT-W011")
+        // The converter claims the target, so this is not a duplicate; roadmap #49 reports the override instead.
+        assertThat(result.messages).doesNotContain("@FieldMapping rules on")
+        assertThat(result.messages).doesNotContain("times on")
+        assertThat(result.messages).contains("overrides @FieldMapping")
     }
 
     @Test

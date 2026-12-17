@@ -269,7 +269,7 @@ enum class KraftDiagnostic(
     IGNORE_SOURCE_WITHOUT_MAP_REVERSE("KRAFT-W010", Severity.WARNING, "@MapIgnoreField SOURCE without @MapReverse"),
 
     /** Two `@FieldMapping` rules in one form claim one target in one direction; the last one wins. */
-    DUPLICATE_FIELD_MAPPING("KRAFT-W011", Severity.WARNING, "More than one @FieldMapping for one target"),
+    DUPLICATE_FIELD_MAPPING("KRAFT-W011", Severity.WARNING, "Conflicting @FieldMapping rules"),
 
     /** Under `unmappedTargets = WARN`, a defaulted or nullable target property has no mapping source. */
     UNMAPPED_TARGET_WARN("KRAFT-W012", Severity.WARNING, "Target property has no mapping source"),
