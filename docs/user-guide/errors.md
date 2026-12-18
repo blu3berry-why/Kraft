@@ -1767,9 +1767,9 @@ object UserMapper {
 **Fix:**
 
 - Delete the renames you do not want for the target.
-- For a rename that a `@MapUsing` overrides, delete the rename if the converter is what you want, or delete the `@MapUsing` if the rename is.
+- For a rename that a `@MapUsing` overrides, delete the `@MapUsing` if the rename is what you want. If the converter is what you want, delete the rename only when the other direction of a `@MapReverse` mapper does not need it. If it does, keep the rename and add `@Suppress("KRAFT-W011")`.
 - For the identical rule written more than once, keep the last copy and delete the earlier ones. Kraft uses the last copy, so deleting it instead can change which rule wins.
-- On a `@MapReverse` mapper where one source feeds several targets, keep the forward renames and choose the reverse value with `@MapUsing(target = "<source>", direction = ConverterDirection.REVERSE)`. A target that a `@MapUsing` claims is not reported.
+- On a `@MapReverse` mapper where one source feeds several targets, keep the forward renames and choose the reverse value with `@MapUsing(target = "<source>", direction = ConverterDirection.REVERSE)`. This removes the warning about several rules claiming the same target, because a target that a `@MapUsing` claims is not reported as duplicated. Each forward rename whose source that converter claims still gets the override warning above; the forward mapper needs those renames, so add `@Suppress("KRAFT-W011")` to keep them without the warning.
 - Or add `@Suppress("KRAFT-W011")` to the config object to keep the current behaviour without the warning. A later release may make this an error.
 
 ### KRAFT-W012 — Target property has no mapping source {#kraft-w012}

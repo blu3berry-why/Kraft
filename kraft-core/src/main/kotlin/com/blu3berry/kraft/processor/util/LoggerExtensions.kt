@@ -1166,10 +1166,11 @@ fun KSPLogger.mapUsingOverridesFieldMapping(
             "rename for the same property.\n" +
             "\n" +
             "How to fix:\n" +
-            "  ✓ Delete the @FieldMapping rule if the converter is what you want.\n" +
+            "  ✓ Delete the @FieldMapping rule if the converter is what you want, but only when " +
+            "the other direction of a @MapReverse mapper does not still need the rename.\n" +
             "  ✓ Or delete the @MapUsing if the rename is what you want.\n" +
-            "  ✓ Or add @Suppress(\"KRAFT-W011\") to '$objectName' to keep the current behaviour " +
-            "without the warning.",
+            "  ✓ Or, when the other direction still needs the rename, keep it and add " +
+            "@Suppress(\"KRAFT-W011\") to '$objectName' to keep the current behaviour without the warning.",
         symbol
     )
 }
