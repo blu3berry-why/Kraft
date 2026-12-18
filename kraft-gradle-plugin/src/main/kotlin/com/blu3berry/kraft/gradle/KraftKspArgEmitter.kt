@@ -14,6 +14,7 @@ import org.gradle.api.Project
 internal object KraftKspArgEmitter {
 
     private const val SIDE_PREFIX = "kraft.side."
+    private const val SEEN_WARNINGS = "kraft.dslWinsWarningsShown"
 
     // Project-level values of com.blu3berry.kraft.config.AliasEmitMode (INHERIT
     // is per-mapper only). Validated here so a DSL user gets the error in DSL
@@ -101,11 +102,28 @@ internal object KraftKspArgEmitter {
     private fun emitArg(project: Project, ksp: KspExtension, key: String, value: String) {
         val existing = ksp.arguments[key]
         if (existing != null && existing != value) {
-            project.logger.warn(
+            warnOncePerBuild(
+                project,
                 "Kraft: '$key' is set to \"$existing\" via ksp { arg(...) } and to \"$value\" via the " +
                     "kraft { } DSL; the DSL value wins. Remove one of the two to silence this warning."
             )
         }
         ksp.arg(key, value)
+    }
+
+    /**
+     * A multi-module build applies the plugin to every module, so the same collision
+     * would print once per module. Remembers the messages already shown on the root
+     * project (one per build, never shared across daemon builds) and skips repeats.
+     */
+    private fun warnOncePerBuild(project: Project, message: String) {
+        val extra = project.rootProject.extensions.extraProperties
+        @Suppress("UNCHECKED_CAST")
+        val seen = if (extra.has(SEEN_WARNINGS)) {
+            extra.get(SEEN_WARNINGS) as MutableSet<String>
+        } else {
+            mutableSetOf<String>().also { extra.set(SEEN_WARNINGS, it) }
+        }
+        if (seen.add(message)) project.logger.warn(message)
     }
 }
