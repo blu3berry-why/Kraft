@@ -1143,6 +1143,38 @@ fun KSPLogger.fieldMappingDeclaredRepeatedly(rule: String, count: Int, objectNam
     symbol
 )
 
+/**
+ * `KRAFT-W011`: a `@MapUsing` on [claimed] overrides the [rule] rename on [objectName]. [reverse]
+ * means the reverse mapper, where [claimed] is the source property that mapper fills.
+ */
+fun KSPLogger.mapUsingOverridesFieldMapping(
+    reverse: Boolean,
+    claimed: String,
+    rule: String,
+    objectName: String,
+    symbol: KSNode
+) {
+    val subject = if (reverse) "In the reverse mapper, @MapUsing" else "@MapUsing"
+    val direction = if (reverse) "in the reverse mapper" else "in the forward mapper"
+    report(
+        KraftDiagnostic.DUPLICATE_FIELD_MAPPING,
+        "$subject on target '$claimed' overrides $rule on '$objectName'. The converter is used, " +
+            "so the rename has no effect $direction.\n" +
+            "\n" +
+            "Why:\n" +
+            "A target property takes its value from one rule. A @MapUsing wins over a @FieldMapping " +
+            "rename for the same property.\n" +
+            "\n" +
+            "How to fix:\n" +
+            "  ✓ Delete the @FieldMapping rule if the converter is what you want, but only when " +
+            "the other direction of a @MapReverse mapper does not still need the rename.\n" +
+            "  ✓ Or delete the @MapUsing if the rename is what you want.\n" +
+            "  ✓ Or, when the other direction still needs the rename, keep it and add " +
+            "@Suppress(\"KRAFT-W011\") to '$objectName' to keep the current behaviour without the warning.",
+        symbol
+    )
+}
+
 private fun suggestNames(target: String, candidates: Collection<String>): List<String> =
     candidates
         .map { it to levenshtein(target, it) }

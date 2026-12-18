@@ -34,6 +34,7 @@ import com.blu3berry.kraft.processor.util.flatFieldMappingWithoutMapConfig
 import com.blu3berry.kraft.processor.util.flatMapIgnoreFieldWithoutMapConfig
 import com.blu3berry.kraft.processor.util.mapIgnoreFieldInBothForms
 import com.blu3berry.kraft.processor.util.mapIgnoreFieldSourceWithoutMapReverse
+import com.blu3berry.kraft.processor.util.mapUsingOverridesFieldMapping
 import com.blu3berry.kraft.processor.util.getArrayArgOrNull
 import com.blu3berry.kraft.processor.util.getEnumArgOrDefault
 import com.blu3berry.kraft.processor.util.getKClassArgOrNull
@@ -172,6 +173,7 @@ class ConfigObjectScanner(
             forwardTargetName = toType.simpleName.asString(),
             reverseTargetName = fromType.simpleName.asString()
         )
+        reportRenamesOverriddenByConverters(classDeclaration, taggedFieldOverrides, converters, hasReverse)
         val fieldOverrides = taggedFieldOverrides.map { it.value }
         val ignoredMappings = taggedIgnoredMappings.map { it.value }
         if (!hasReverse) reportReverseOnlyIgnores(classDeclaration, ignoredMappings)
@@ -466,6 +468,36 @@ class ConfigObjectScanner(
                     winner = "target = \"${group.last().target}\"", symbol = symbol
                 )
             }
+    }
+
+    /**
+     * Reports KRAFT-W011 when a `@MapUsing` claims the target of a `@FieldMapping` rename in a
+     * direction a mapper is generated for: the converter wins and the rename is never used there.
+     * Forward: the converter's target equals the rule's `target`. With `@MapReverse`: a reverse
+     * converter's target equals the rule's `source`. A target given in both forms is KRAFT-E066
+     * instead. Suppressible with `@Suppress("KRAFT-W011")` on the object.
+     */
+    private fun reportRenamesOverriddenByConverters(
+        symbol: KSClassDeclaration,
+        tagged: List<Tagged<FieldOverride>>,
+        converters: List<ConverterDescriptor>,
+        hasReverse: Boolean
+    ) {
+        if (symbol.isKraftSuppressed(KraftDiagnostic.DUPLICATE_FIELD_MAPPING)) return
+        val objectName = symbol.simpleName.asString()
+        val inBothForms = bothFormsKeys(tagged) { it.target }.toSet()
+        val (reverseConverters, forwardConverters) =
+            converters.partition { it.resolvedDirection == ConverterDirection.REVERSE }
+        val forwardClaims = forwardConverters.map { it.targetPropertyName }.toSet()
+        val reverseClaims = reverseConverters.map { it.targetPropertyName }.toSet()
+        tagged.map { it.value }.distinct().filter { it.target !in inBothForms }.forEach { rule ->
+            if (rule.target in forwardClaims) {
+                logger.mapUsingOverridesFieldMapping(false, rule.target, rule.render(), objectName, symbol)
+            }
+            if (hasReverse && rule.source in reverseClaims) {
+                logger.mapUsingOverridesFieldMapping(true, rule.source, rule.render(), objectName, symbol)
+            }
+        }
     }
 
     private fun FieldOverride.render(): String = "@FieldMapping(source = \"$source\", target = \"$target\")"
