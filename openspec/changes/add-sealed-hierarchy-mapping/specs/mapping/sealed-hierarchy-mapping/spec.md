@@ -65,11 +65,15 @@ A direct subtype that is an object SHALL map to the target's object subtype as t
 - **THEN** the mapper has the branch `is Fixed -> this.toFixedDto()`, with `toFixedDto()` the auto-derived enum mapper
 
 ### Requirement: Unsupported shapes fail
-Kraft SHALL fail compilation with `KRAFT-E077` when exactly one side of the pair is sealed, when either sealed type has type parameters, or when a paired subtype pair is none of class-to-class, object-to-object, enum-to-enum or sealed-to-sealed.
+Kraft SHALL fail compilation with `KRAFT-E077` when the target is sealed and the source is not, when either sealed type has type parameters, or when a paired subtype pair is none of class-to-class, object-to-object, enum-to-enum or sealed-to-sealed.
 
-#### Scenario: Only the source is sealed
-- **WHEN** `ShapeDto` is a `data class ShapeDto(val kind: String)` and the config is `@MapConfig(source = Shape::class, target = ShapeDto::class)`
-- **THEN** compilation fails with `[KRAFT-E077] Cannot map sealed type Shape to ShapeDto: both sides of a sealed mapping must be sealed classes or sealed interfaces.`
+#### Scenario: Only the target is sealed
+- **WHEN** `data class FlatShape(val kind: String)`, `sealed interface ShapeDto`, and the config is `@MapConfig(source = FlatShape::class, target = ShapeDto::class)`
+- **THEN** compilation fails with `[KRAFT-E077] Cannot map FlatShape to sealed type ShapeDto: both sides of a sealed mapping must be sealed classes or sealed interfaces.`
+
+#### Scenario: Sealed source to a concrete target keeps working
+- **WHEN** `sealed class Shape(val id: Int)` and `data class ShapeDto(val id: Int)` with `@MapConfig(source = Shape::class, target = ShapeDto::class)`
+- **THEN** the existing class mapping is generated (`id = this.id`) and no sealed diagnostic is reported
 
 #### Scenario: Generic sealed type
 - **WHEN** `sealed interface Result<T>` and `sealed interface ResultDto<T>` are mapped with `@MapConfig`
@@ -110,5 +114,5 @@ A property whose source and target types are a sealed pair for which a sealed ma
 The sealed mapper SHALL declare every file that declares a direct subtype of either sealed type as a dependency of the generated file, so adding, removing or editing a subtype in another file regenerates it.
 
 #### Scenario: Subtype added in another file
-- **WHEN** `Shape` is declared in `Shape.kt`, its subtype `Square` is added in `Square.kt` in the same package and module, and `ShapeDto` already has `SquareDto`
+- **WHEN** `Shape` is declared in `Shape.kt`, its subtype `Square` is added in `Square.kt` in the same package and module, and `ShapeDto` already has `SquareDto`, and `ShapeMapper` has `FieldMapping(source = "Square", target = "SquareDto")` (the names differ, so the pairing needs the explicit entry)
 - **THEN** the next incremental compile regenerates `Shape.toShapeDto()` with a `Square` branch
