@@ -16,7 +16,7 @@ Roadmap: #30 (closes it).
 - Subtype mappers (`Circle -> CircleDto`) are derived like implicit nested mappers when no mapper is declared; a declared one wins.
 - Nested sealed subtypes recurse: a sealed subtype paired with a sealed subtype gets its own `when`.
 - `@MapReverse` generates the inverse `when`; renames are inverted. Two source subtypes mapped to one target subtype cannot be reversed: `KRAFT-E076`.
-- A sealed target paired with a non-sealed source, a generic sealed type, or a subtype pair that is neither mappable classes, objects nor enums fails with `KRAFT-E077`. A sealed source mapped to a concrete target class with a primary constructor keeps working through the existing class-mapping path (the sealed base's declared properties map to the constructor); this change does not touch it.
+- A sealed target paired with a non-sealed source, a generic sealed type, or a subtype pair that is none of class-to-class, object-to-object, enum-to-enum or sealed-to-sealed (a sealed-to-sealed pair is supported and needs an inner mapper, line above) fails with `KRAFT-E077`. A sealed source mapped to a concrete target class with a primary constructor keeps working through the existing class-mapping path (the sealed base's declared properties map to the constructor); this change does not touch it.
 - The sealed mapper is registered like an auto-derived enum mapper, so a property, collection element or map value of the sealed type maps through it with no extra annotation.
 - Generated function signatures: new functions only, no existing function changes. Not breaking. No annotation gains a parameter in the recommended option set.
 

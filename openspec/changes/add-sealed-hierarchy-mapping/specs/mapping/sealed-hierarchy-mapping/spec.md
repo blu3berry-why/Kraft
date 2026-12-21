@@ -114,5 +114,5 @@ A property whose source and target types are a sealed pair for which a sealed ma
 The sealed mapper SHALL declare every file that declares a direct subtype of either sealed type as a dependency of the generated file, so adding, removing or editing a subtype in another file regenerates it.
 
 #### Scenario: Subtype added in another file
-- **WHEN** `Shape` is declared in `Shape.kt`, its subtype `Square` is added in `Square.kt` in the same package and module, and `ShapeDto` already has `SquareDto`, and `ShapeMapper` has `FieldMapping(source = "Square", target = "SquareDto")` (the names differ, so the pairing needs the explicit entry)
+- **WHEN** `Shape` is declared in `Shape.kt`, its subtype `Square` is added in `Square.kt` in the same package and module, and `ShapeDto` already has a subtype named `Square` (same simple name, so no `fieldMappings` entry is involved and the mapper declaration is identical in the baseline and the incremental build)
 - **THEN** the next incremental compile regenerates `Shape.toShapeDto()` with a `Square` branch
