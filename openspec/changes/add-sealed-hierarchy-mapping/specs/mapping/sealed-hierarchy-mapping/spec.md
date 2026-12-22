@@ -58,7 +58,7 @@ When a source subtype and its paired target subtype are both sealed, Kraft SHALL
 - **THEN** compilation fails with one `[KRAFT-E075] Sealed mapping Shape.Round -> ShapeDto.Round has no target subtype for source subtype 'Oval'.` and no second error for the outer mapping
 
 ### Requirement: Enum and object subtypes
-A direct subtype that is an object SHALL map to the target's object subtype as the bare object reference. A direct subtype that is an enum class SHALL map through the enum mapper for the pair (declared by `@MapEnum` or auto-derived).
+A direct subtype that is an object SHALL map to the target's object subtype as the bare object reference. A direct subtype that is an enum class SHALL map through the enum mapper for the pair (declared by `@MapEnum`, covered by an existing `@KraftConverter`, or auto-derived); `KRAFT-E077` is reported only when none of these exists and derivation fails.
 
 #### Scenario: Enum subtype
 - **WHEN** `sealed interface Mode`, `enum class Fixed : Mode { ON, OFF }`, `sealed interface ModeDto`, `enum class FixedDto : ModeDto { ON, OFF }` and `@MapConfig(source = Mode::class, target = ModeDto::class) @FieldMapping(source = "Fixed", target = "FixedDto") object ModeMapper`
