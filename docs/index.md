@@ -27,6 +27,7 @@ That's the whole mapper. Kraft is a KSP processor that generates type-safe exten
 
 [Get started](user-guide/getting-started.md){ .md-button .md-button--primary }
 [Browse the guide](user-guide/basic-mapping.md){ .md-button }
+[Kraft vs Konvert and MapStruct](user-guide/comparison.md){ .md-button }
 
 ## What Kraft handles for you
 
