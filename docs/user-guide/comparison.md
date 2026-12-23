@@ -11,7 +11,7 @@ This page helps you decide whether Kraft fits your project. It is written to be 
 | Processing | KSP, at compile time | KSP, at compile time | Java annotation processor (kapt from Kotlin) |
 | Runtime cost | None: plain generated Kotlin | None | None |
 | Kotlin Multiplatform | Yes: generated sources go into `commonMain` | Not in a release as of 2026-12-07; a multiplatform branch exists as a draft pull request | No: JVM only |
-| Mapper shape | An annotated `object` (`@MapConfig`) or an annotation on the source or target class (`@MapTo` / `@MapFrom`), generating extension functions | An annotated interface or class (`@Konverter`) | An annotated interface or abstract class (`@Mapper`) |
+| Mapper shape | An annotated `object` (`@MapConfig`) or an annotation on the source or target class (`@MapTo` / `@MapFrom`), generating extension functions | An annotated interface (`@Konverter`) | An annotated interface or abstract class (`@Mapper`) |
 | Output you call | `user.toUserDto()` | A mapper instance or the generated extension | A mapper instance |
 | Layer-aware short names (`.toDomain()`) | Yes, [side aliases](side-aliases.md) | Not documented | No |
 | Gradle setup | One [plugin](getting-started.md#the-gradle-plugin-recommended) line | KSP plus dependencies | kapt (or the annotation processor path) plus dependencies |
