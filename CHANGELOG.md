@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.16.0](https://github.com/blu3berry-why/Kraft/compare/0.15.0...0.16.0) (2026-12-26)
+
+
+### Features
+
+* warn when @MapUsing overrides a @FieldMapping rename (roadmap [#49](https://github.com/blu3berry-why/Kraft/issues/49)) ([#168](https://github.com/blu3berry-why/Kraft/issues/168)) ([95cd7aa](https://github.com/blu3berry-why/Kraft/commit/95cd7aaff8411f5d4f60ae362ffab82ec3fc4507))
+
+
+### Bug Fixes
+
+* print the DSL-value-wins warning once per build (roadmap [#48](https://github.com/blu3berry-why/Kraft/issues/48)) ([#166](https://github.com/blu3berry-why/Kraft/issues/166)) ([711c040](https://github.com/blu3berry-why/Kraft/commit/711c040e28597309cd32fc82f3c23a21c03ad068))
+
 ## [0.15.0](https://github.com/blu3berry-why/Kraft/compare/0.14.1...0.15.0) (2026-12-16)
 
 
