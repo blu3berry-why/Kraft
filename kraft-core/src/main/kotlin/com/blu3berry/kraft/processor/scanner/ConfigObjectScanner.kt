@@ -13,6 +13,7 @@ import com.google.devtools.ksp.symbol.KSDeclaration
 import com.google.devtools.ksp.symbol.KSFunctionDeclaration
 import com.google.devtools.ksp.symbol.KSPropertyDeclaration
 import com.google.devtools.ksp.symbol.KSType
+import com.google.devtools.ksp.symbol.Modifier
 import com.blu3berry.kraft.config.AliasEmitMode
 import com.blu3berry.kraft.config.ConverterDirection
 import com.blu3berry.kraft.config.IgnoreSide
@@ -168,7 +169,7 @@ class ConfigObjectScanner(
         val taggedIgnoredMappings = extractIgnoredMappings(annotation, classDeclaration)
 
         reportRulesInBothForms(classDeclaration, taggedFieldOverrides, taggedIgnoredMappings)
-        reportDuplicateFieldMappings(
+        if (!isSealedPair(fromType, toType)) reportDuplicateFieldMappings(
             classDeclaration, taggedFieldOverrides, converters, hasReverse,
             forwardTargetName = toType.simpleName.asString(),
             reverseTargetName = fromType.simpleName.asString()
@@ -217,6 +218,13 @@ class ConfigObjectScanner(
             constants = constants,
         )
     }
+
+    /**
+     * A sealed pair's `fieldMappings` name subtypes, and several source subtypes may name one target
+     * subtype (see [SealedMappingScanner]), so the "last rule wins" duplicate check does not apply.
+     */
+    private fun isSealedPair(source: KSClassDeclaration, target: KSClassDeclaration) =
+        Modifier.SEALED in source.modifiers && Modifier.SEALED in target.modifiers
 
     /** The non-constant rules of one config object that can claim a target property. */
     private data class OtherRules(

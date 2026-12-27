@@ -26,6 +26,16 @@ fun isMappableClass(type: TypeInfo): Boolean {
 }
 
 /**
+ * Returns `true` when [decl] is a sealed class or sealed interface without type parameters:
+ * the shape the sealed mapping scanner pairs subtype by subtype. Sealed types are not
+ * [isMappableClass] candidates; this predicate is separate on purpose.
+ */
+fun isSealedMappable(decl: KSClassDeclaration): Boolean =
+    Modifier.SEALED in decl.modifiers &&
+        (decl.classKind == ClassKind.CLASS || decl.classKind == ClassKind.INTERFACE) &&
+        decl.typeParameters.isEmpty()
+
+/**
  * A recognised container type (see [ContainerKind]) with its resolved type arguments.
  *
  * @property kind          The container kind.

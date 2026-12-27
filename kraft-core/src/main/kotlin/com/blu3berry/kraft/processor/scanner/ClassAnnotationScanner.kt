@@ -19,7 +19,13 @@ import com.blu3berry.kraft.processor.diagnostics.report
 
 class ClassAnnotationScanner(
     private val resolver: Resolver,
-    private val logger: KSPLogger
+    private val logger: KSPLogger,
+    /**
+     * Sealed interfaces that carry `@MapFrom` / `@MapTo` / `@MapReverse` for a sealed pair
+     * ([SealedMappingScanner] claimed them). They are valid hosts here, and their results are
+     * dropped by the caller; every other interface keeps being rejected.
+     */
+    private val sealedHosts: Set<KSClassDeclaration> = emptySet()
 ) {
 
     fun scan(): List<ClassMappingScanResult> {
@@ -68,9 +74,7 @@ class ClassAnnotationScanner(
             .filter { it.validate() }
 
         symbols.forEach { symbol ->
-            if (symbol !is KSClassDeclaration ||
-                symbol.classKind != ClassKind.CLASS
-            ) {
+            if (symbol !is KSClassDeclaration || !isValidHost(symbol)) {
                 logger.annotationTargetError(
                     actualNode = symbol,
                     annotationName = annotationFq,
@@ -81,9 +85,12 @@ class ClassAnnotationScanner(
 
         return symbols
             .filterIsInstance<KSClassDeclaration>()
-            .filter { it.classKind == ClassKind.CLASS }
+            .filter { isValidHost(it) }
             .toSet()
     }
+
+    private fun isValidHost(decl: KSClassDeclaration): Boolean =
+        decl.classKind == ClassKind.CLASS || decl in sealedHosts
 
     private fun collectAndValidateReverse(
         classesWithMapFrom: Set<KSClassDeclaration>,
@@ -96,8 +103,7 @@ class ClassAnnotationScanner(
         // @MapReverse is valid on CLASS (@MapFrom/@MapTo) and OBJECT (@MapConfig)
         symbols.forEach { symbol ->
             if (symbol !is KSClassDeclaration ||
-                (symbol.classKind != ClassKind.CLASS &&
-                    symbol.classKind != ClassKind.OBJECT)
+                (!isValidHost(symbol) && symbol.classKind != ClassKind.OBJECT)
             ) {
                 logger.annotationTargetError(
                     actualNode = symbol,
@@ -109,7 +115,7 @@ class ClassAnnotationScanner(
 
         val classesWithReverse = symbols
             .filterIsInstance<KSClassDeclaration>()
-            .filter { it.classKind == ClassKind.CLASS }
+            .filter { isValidHost(it) }
             .toSet()
 
         // @MapEnum on a class (rather than the typical object) is also a
