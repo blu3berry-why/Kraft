@@ -1509,6 +1509,65 @@ The error reads:
 - Use one of the listed values. With the Kraft Gradle plugin, prefer the typed DSL (`kraft { unmappedTargets = WARN }`), which cannot hold an invalid value.
 - Or remove the option to get the default (`IGNORE`, `EMPTY`).
 
+### KRAFT-E075 — Sealed subtype has no counterpart {#kraft-e075}
+
+**Severity:** error
+
+**Cause:** A mapping between two sealed types leaves a source subtype without a target subtype, or a `@FieldMapping` names a subtype that does not exist. Subtypes are paired by simple name, and `@FieldMapping(source, target)` overrides the pairing. Every direct subtype of the source must be paired; a target subtype that no source subtype maps to is allowed in the forward direction. A reverse mapping built with `@MapReverse` fails the same way for a target subtype that has no forward pair.
+
+```kotlin
+sealed interface Shape
+data class Circle(val r: Int) : Shape
+data class Square(val side: Int) : Shape
+
+sealed interface ShapeDto
+data class CircleDto(val r: Int) : ShapeDto
+
+@MapConfig(source = Shape::class, target = ShapeDto::class) // error: Square has no counterpart
+object ShapeMapping
+```
+
+```text
+[KRAFT-E075] @MapConfig on 'ShapeMapping': source subtype 'Square' of 'Shape' has no counterpart in 'ShapeDto'.
+```
+
+**Fix:**
+
+- Add a subtype with the same simple name to the target sealed type.
+- Or pair it explicitly: `@FieldMapping(source = "Square", target = "<target subtype>")`.
+- Fix the spelling of a subtype named in `@FieldMapping`.
+
+### KRAFT-E076 — Sealed mapping cannot be reversed {#kraft-e076}
+
+**Severity:** error
+
+**Cause:** `@MapReverse` is on a sealed mapping in which two source subtypes map to the same target subtype. The reverse would have to choose one of them, so Kraft refuses it, as it does for enums. The forward mapping compiles without `@MapReverse`.
+
+**Fix:**
+
+- Remove `@MapReverse` and write the reverse by hand.
+- Or give each source subtype its own target subtype.
+
+### KRAFT-E077 — Unsupported sealed mapping {#kraft-e077}
+
+**Severity:** error
+
+**Cause:** A mapping involves a sealed type in a shape Kraft does not map yet: a sealed target with a source that is not sealed, a sealed type with type parameters, or a subtype pair that is not class to class, object to object, enum to enum or sealed to sealed. A sealed source mapped to a concrete target class is not affected and keeps mapping the sealed base's properties.
+
+```kotlin
+sealed interface ShapeDto
+data class ShapeFlat(val kind: String, val size: Int)
+
+@MapConfig(source = ShapeFlat::class, target = ShapeDto::class) // error: source is not sealed
+object ShapeMapping
+```
+
+**Fix:**
+
+- Map between two sealed hierarchies, or map the sealed source to a concrete class.
+- For an enum subtype pair of distinct enums from a dependency module, declare `@MapEnum` for the pair.
+- Otherwise write the conversion with a `@MapUsing` converter.
+
 ## Warnings
 
 ### KRAFT-W001 — Redundant @MapUsing {#kraft-w001}

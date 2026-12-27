@@ -29,6 +29,8 @@ import com.blu3berry.kraft.processor.scanner.ClasspathConverterScanner
 import com.blu3berry.kraft.processor.scanner.ConfigObjectScanner
 import com.blu3berry.kraft.processor.scanner.EnumMapScanner
 import com.blu3berry.kraft.processor.scanner.GlobalConverterScanner
+import com.blu3berry.kraft.processor.scanner.SealedMappingScanner
+import com.blu3berry.kraft.processor.scanner.SealedScanResult
 import com.blu3berry.kraft.processor.sides.SideRegistry
 import com.blu3berry.kraft.processor.util.KraftKspConstants
 import java.util.ServiceLoader
@@ -61,8 +63,9 @@ class AutoMapperProcessor(
     override fun process(resolver: Resolver): List<KSAnnotated> {
         val deferred = deferredSymbols(resolver)
 
-        val classMappings = ClassAnnotationScanner(resolver, logger).scan()
-        val configMappings = ConfigObjectScanner(resolver, logger).scan()
+        val sealedScan = SealedMappingScanner(resolver, logger).scan()
+        val classMappings = classMappings(resolver, sealedScan)
+        val configMappings = configMappings(resolver, sealedScan)
         val declaredEnumMappings = EnumMapScanner(resolver, logger).scan()
         val handWrittenConverters = GlobalConverterScanner(resolver, logger).scan()
         val enumMappings = declaredEnumMappings + AutoEnumMappingDeriver().derive(
@@ -145,6 +148,16 @@ class AutoMapperProcessor(
 
         return deferred
     }
+
+    /** Class-annotation mappings, without the declarations of a sealed pair (see [SealedMappingScanner]). */
+    private fun classMappings(resolver: Resolver, sealedScan: SealedScanResult) =
+        sealedScan.withoutClaimed(
+            ClassAnnotationScanner(resolver, logger, sealedScan.claimed).scan()
+        ) { it.annotatedClass }
+
+    /** `@MapConfig` mappings, without the declarations of a sealed pair. */
+    private fun configMappings(resolver: Resolver, sealedScan: SealedScanResult) =
+        sealedScan.withoutClaimed(ConfigObjectScanner(resolver, logger).scan()) { it.configObject }
 
     /** Annotated symbols that do not validate yet; KSP hands them back next round. */
     private fun deferredSymbols(resolver: Resolver): List<KSAnnotated> = listOf(

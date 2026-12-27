@@ -244,6 +244,15 @@ enum class KraftDiagnostic(
     /** `kraft.unmappedTargets` or `kraft.nullCollections` has a value that is not one of its policies. */
     INVALID_POLICY_OPTION("KRAFT-E074", Severity.ERROR, "Invalid target policy option"),
 
+    /** A sealed mapping leaves a source subtype without a target subtype, or names one that does not exist. */
+    SEALED_SUBTYPE_UNPAIRED("KRAFT-E075", Severity.ERROR, "Sealed subtype has no counterpart"),
+
+    /** Two source subtypes map to one target subtype, so the sealed mapping cannot be reversed. */
+    SEALED_REVERSE_AMBIGUOUS("KRAFT-E076", Severity.ERROR, "Sealed mapping cannot be reversed"),
+
+    /** A sealed mapping has a shape Kraft does not map: non-sealed source, generic type, or unsupported subtype pair. */
+    SEALED_UNSUPPORTED_SHAPE("KRAFT-E077", Severity.ERROR, "Unsupported sealed mapping"),
+
     /** A `BOTH`-direction `@MapIgnoreField` names a property missing from one direction's target. */
     IGNORE_FIELD_NOT_FOUND_BOTH("KRAFT-W003", Severity.WARNING, "@MapIgnoreField(BOTH) property not found"),
 
