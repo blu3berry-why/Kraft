@@ -164,7 +164,7 @@ jobs:
         include:
           - ksp: '2.3.3'    # floor - the version in gradle/libs.versions.toml
             agp: ''
-          - ksp: '2.3.15'   # newest known-good at 2026-12-07
+          - ksp: '2.3.16'   # newest known-good at 2026-12-28
             agp: '8.13.2'
 
     steps:
