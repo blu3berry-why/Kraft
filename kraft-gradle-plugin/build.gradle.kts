@@ -113,6 +113,10 @@ tasks.withType<Test>().configureEach {
     providers.environmentVariable("KRAFT_TESTKIT_DIR").orNull?.takeIf { it.isNotBlank() }?.let {
         systemProperty("kraft.test.testKitDir", it)
     }
+    // Opt-in build-time benchmark (docs/developer-guide/benchmarks.md): -Pkraft.benchmark=true.
+    (findProperty("kraft.benchmark") as? String)?.takeIf { it.isNotBlank() }?.let {
+        systemProperty("kraft.benchmark", it)
+    }
     systemProperty("kraft.test.compileSdk", catalog.findVersion("android-compileSdk").get().requiredVersion)
     systemProperty("kraft.test.pluginVersion", version.toString())
     systemProperty("kraft.test.repo", testRepoDir.get().asFile.absolutePath)
