@@ -573,7 +573,9 @@ KRAFT-W009.
 
 Kraft vs Konvert vs MapStruct, plus a Konvert → Kraft migration guide.
 
-### 36. No build-time benchmark or verified incremental-processing story — M · Test · open
+### 36. No build-time benchmark or verified incremental-processing story — M · Test · done in 0.16 (verify-incremental-processing)
+
+Closed by an opt-in benchmark ([docs](developer-guide/benchmarks.md)) and `IncrementalPrecisionFunctionalTest`. Finding, not yet a roadmap item: on a KMP module the first rebuild after a clean build runs KSP once more because the generated directory is a `commonMain` source root.
 
 ### 37. Generated extensions are unchecked from Swift — S · DX · open
 

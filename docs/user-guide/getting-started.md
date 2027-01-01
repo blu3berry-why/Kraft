@@ -187,6 +187,14 @@ Kraft provides three annotation styles depending on where you want to place the 
 
 All three generate the same extension function: `fun Source.toTarget(): Target`. Choose whichever fits your codebase conventions. The rest of this guide uses `@MapConfig` for most examples, but the concepts apply equally to `@MapFrom` and `@MapTo`.
 
+## Build time and incremental builds
+
+Kraft runs inside KSP, so it adds KSP's cost to the module that declares mappers. On the reference run in the [benchmarks](../developer-guide/benchmarks.md) that was about 8 ms per mapper on a clean build (around 4 s for 500 mappers) and a flat extra 0.2 s on an incremental build, whatever the mapper count. What you can rely on when rebuilding without `clean`:
+
+- A mapper follows an edit to any file that contributes to it (the source or target class, a value class it unwraps, a converter it calls).
+- A rebuild with no change skips KSP (`UP-TO-DATE`). On a Kotlin Multiplatform module the first rebuild after a clean build runs KSP once more, because the generated directory is also a `commonMain` source root; the build after that is up to date.
+- On a Kotlin/JVM module, editing a file that no mapper uses leaves the generated mappers untouched. A Kotlin Multiplatform module reprocesses every file on each KSP run.
+
 ## Next Steps
 
 - [Basic Mapping](basic-mapping.md) -- property matching, `@MapFrom` vs `@MapTo`, default values
